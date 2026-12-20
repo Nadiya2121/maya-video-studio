@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+      color: #f8fafc;
+    }
+
+    .frame {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    /* মাঝখানের ছবি দেখার স্বচ্ছ জানালা — এর চারপাশে গাঢ় সাইবার ব্যাকগ্রাউন্ড থাকবে */
+    .photo-cutout {
+      position: absolute;
+      top: 215px;
+      left: 44px;
+      width: 992px;
+      height: 670px;
+      border-radius: 36px;
+      border: 3px solid rgba(34, 211, 238, 0.58);
+      box-shadow: 0 0 0 2400px #030e14;
+      background: transparent;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .photo-inner-glow {
+      position: absolute;
+      top: 215px;
+      left: 44px;
+      width: 992px;
+      height: 670px;
+      border-radius: 36px;
+      box-shadow: inset 0 -90px 80px -25px rgba(3, 14, 20, 0.85);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* উপরের হেডার */
+    .top-header {
+      position: absolute;
+      top: 48px;
+      left: 44px;
+      right: 44px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-radius: 28px;
+      background: linear-gradient(90deg, rgba(6, 26, 36, 0.96), rgba(8, 36, 48, 0.92));
+      border: 2px solid rgba(34, 211, 238, 0.35);
+      z-index: 10;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .maya-orb {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #22d3ee, #0369a1 65%, #020617 100%);
+      border: 3px solid #67e8f9;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .brand-text h1 {
+      font-size: 34px;
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 24px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .topic-pill {
+      padding: 12px 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+    }
+
+    /* ছবির উপরের ব্যাজ (আসল ছবি নাকি প্রতীকী AI ছবি) */
+    .photo-badge-top {
+      position: absolute;
+      top: 240px;
+      left: 70px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(2, 12, 18, 0.82);
+      border: 2px solid {{PHOTO_BADGE_BORDER}};
+      color: {{PHOTO_BADGE_COLOR}};
+      font-size: 23px;
+      font-weight: 700;
+      z-index: 10;
+    }
+
+    .photo-source {
+      position: absolute;
+      top: 830px;
+      left: 72px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(2, 12, 18, 0.78);
+      font-size: 21px;
+      color: #94a3b8;
+      z-index: 10;
+    }
+
+    /* মূল ইনফোগ্রাফিক কার্ড */
+    .info-card {
+      position: absolute;
+      top: 915px;
+      left: 44px;
+      right: 44px;
+      padding: 32px 34px;
+      border-radius: 34px;
+      background: linear-gradient(160deg, rgba(7, 30, 40, 0.96), rgba(4, 17, 24, 0.98));
+      border: 2.5px solid rgba(45, 212, 191, 0.48);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      z-index: 10;
+    }
+
+    .step-tag {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      color: #fcd34d;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .headline-box {
+      flex: 1;
+    }
+
+    .headline-box h2 {
+      font-size: 50px;
+      font-weight: 800;
+      line-height: 1.24;
+      color: #fde047;
+      margin-bottom: 14px;
+    }
+
+    .headline-box p {
+      font-size: 30px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .stat-box {
+      width: 240px;
+      flex-shrink: 0;
+      border-radius: 26px;
+      background: rgba(14, 58, 74, 0.65);
+      border: 2px solid rgba(34, 211, 238, 0.45);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 46px;
+      font-weight: 800;
+      color: #38bdf8;
+      line-height: 1.15;
+    }
+
+    .stat-lbl {
+      font-size: 22px;
+      color: #cbd5e1;
+      margin-top: 8px;
+      line-height: 1.25;
+    }
+
+    /* বাংলা সাবটাইটেল বক্স */
+    .subtitle-wrap {
+      position: absolute;
+      top: 1320px;
+      left: 52px;
+      right: 52px;
+      padding: 24px 30px;
+      border-radius: 26px;
+      background: rgba(2, 10, 16, 0.92);
+      border: 2px solid rgba(56, 189, 248, 0.35);
+      text-align: center;
+      z-index: 10;
+    }
+
+    .subtitle-wrap p {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: #ffffff;
+    }
+
+    /* প্রগ্রেস ডট + নিচের ব্র্যান্ডিং (ফেসবুক/টিকটক বাটনের উপরে নিরাপদ জায়গায়) */
+    .bottom-bar {
+      position: absolute;
+      top: 1585px;
+      left: 44px;
+      right: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: {{PROGRESS_PCT}}%;
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+      border-radius: 999px;
+    }
+
+    .footer-tag {
+      font-size: 22px;
+      color: #64748b;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="photo-cutout"></div>
+    <div class="photo-inner-glow"></div>
+
+    <header class="top-header">
+      <div class="brand-left">
+        <div class="maya-orb">M</div>
+        <div class="brand-text">
+          <h1>প্রেজেন্টেড বাই মায়া</h1>
+          <p>আমি মায়া, একজন এআই</p>
+        </div>
+      </div>
+      <div class="topic-pill">{{CATEGORY_BADGE}}</div>
+    </header>
+
+    <div class="photo-badge-top">{{PHOTO_BADGE_TEXT}}</div>
+    <div class="photo-source">{{PHOTO_SOURCE}}</div>
+
+    <section class="info-card">
+      <div class="step-tag">{{STEP_LABEL}}</div>
+      <div class="card-row">
+        <div class="headline-box">
+          <h2>{{HEADLINE}}</h2>
+          <p>{{CARD_DETAIL}}</p>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">{{STAT_NUMBER}}</div>
+          <div class="stat-lbl">{{STAT_LABEL}}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="subtitle-wrap">
+      <p>{{NARRATION}}</p>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="progress-track">
+        <div class="progress-fill"></div>
+      </div>
+      <div class="footer-tag">MAYA AI SHORTS STUDIO • BENGALI FACT &amp; NEWS</div>
+    </footer>
+  </div>
+</body>
+</html>
