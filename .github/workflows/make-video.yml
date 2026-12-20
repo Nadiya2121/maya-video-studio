@@ -7,6 +7,17 @@ on:
         description: "ভিডিওর বিষয় বা বাংলা খবর লিখুন"
         required: true
         default: "ইতালিতে মাটির নিচে আড়াই হাজার বছরের প্রাচীন কবর আবিষ্কার"
+      media_mode:
+        description: "মিডিয়া মোড"
+        required: false
+        type: choice
+        default: "auto"
+        options:
+          - auto
+          - photo
+          - video
+          - movie
+          - custom
 
 permissions:
   contents: write
@@ -40,7 +51,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           VIDEO_TOPIC: ${{ github.event.inputs.topic }}
+          MEDIA_MODE: ${{ github.event.inputs.media_mode || 'auto' }}
         run: python generate_video.py
 
       - name: Publish Direct MP4 Release
@@ -57,3 +70,4 @@ jobs:
         with:
           name: Maya-Short-Video
           path: output/maya_short_video.mp4
+          retention-days: 1
