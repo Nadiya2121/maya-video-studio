@@ -168,7 +168,6 @@ def try_pexels_video(query: str, idx: int, dst_mp4: Path) -> str | None:
             return None
         chosen = videos[idx % len(videos)]
         files = chosen.get("video_files", [])
-        # ৭২০p বা তার কাছাকাছি দ্রুত ডাউনলোডযোগ্য mp4 খোঁজা
         mp4_files = [
             f for f in files
             if f.get("file_type") == "video/mp4" and f.get("link")
@@ -351,27 +350,20 @@ def fetch_scene_media(
     movie_title_en: str,
     custom_clips: list[Path]
 ) -> tuple[Path, str, str]:
-    """
-    Returns (media_path, badge_type, source_name)
-    badge_type: "custom_video" | "stock_video" | "real_photo" | "ai_photo"
-    """
     tmp_path = WORK_DIR / f"raw_{idx}.img"
     dst_photo = WORK_DIR / f"photo_{idx}.jpg"
     dst_video = WORK_DIR / f"vid_{idx}.mp4"
     query = scene.get("image_query", "") or scene.get("headline", "technology")
 
-    # ১. যদি ইউজার নিজে custom_clips/ ফোল্ডারে ক্লিপ আপলোড করে থাকেন
     if custom_clips and media_mode in ("custom", "movie", "auto", "video"):
         picked_clip = custom_clips[idx % len(custom_clips)]
         return picked_clip, "custom_video", "আপনার ক্লিপ"
 
-    # ২. ভিডিও মোড বা অটো মোড হলে আগে Pexels ফ্রি রিয়েল ভিডিও ক্লিপ চেষ্টা
     if media_mode in ("video", "auto"):
         src = try_pexels_video(query, idx, dst_video)
         if src:
             return dst_video, "stock_video", src
 
-    # ৩. মুভি রিভিউ হলে TMDB + Wikipedia থেকে আসল মুভি স্টিল ও পোস্টার
     if movie_title_en and media_mode in ("movie", "auto", "photo"):
         src = try_tmdb_movie_photos(movie_title_en, idx, tmp_path, dst_photo)
         if src:
@@ -380,7 +372,6 @@ def fetch_scene_media(
         if src:
             return dst_photo, "real_photo", src
 
-    # ৪. আসল রিয়েল ফটো (Wikimedia / Wikipedia / Pexels Photos)
     src = try_wikimedia_photo(query, tmp_path, dst_photo)
     if src:
         return dst_photo, "real_photo", src
@@ -389,7 +380,6 @@ def fetch_scene_media(
     if src:
         return dst_photo, "real_photo", src
 
-    # ৫. রিয়েল ভিডিও বা ছবি না পেলে AI দিয়ে তৈরি
     ai_prompt = scene.get("ai_image_prompt") or f"Photorealistic editorial photo of {query}"
     src = generate_ai_fallback_image(ai_prompt, 100 + idx * 17, tmp_path, dst_photo)
     return dst_photo, "ai_photo", src
@@ -503,17 +493,14 @@ async def try_gemini_live_aoede(text: str, api_key: str, tmp_wav: Path, out_mp3:
 async def build_voiceover_async(text: str, api_key: str, idx: int, out_mp3: Path) -> None:
     tmp_wav = WORK_DIR / f"audio_{idx}.wav"
 
-    # ১. মায়ার আসল Gemini Aoede (v1beta/v1alpha)
     if await try_gemini_live_aoede(text, api_key, tmp_wav, out_mp3):
         print(f"Scene {idx + 1} voice: Maya Gemini Live (Aoede)")
         return
 
-    # ২. Gemini Dedicated TTS Aoede
     if try_gemini_tts_voice(text, api_key, tmp_wav, out_mp3):
         print(f"Scene {idx + 1} voice: Gemini TTS (Aoede)")
         return
 
-    # ৩. ব্যাকআপ: Microsoft Edge Nabanita Neural
     try:
         comm = edge_tts.Communicate(text, voice="bn-BD-NabanitaNeural", rate="+5%")
         await comm.save(str(out_mp3))
@@ -523,7 +510,6 @@ async def build_voiceover_async(text: str, api_key: str, idx: int, out_mp3: Path
     except Exception as e:
         print(f"edge-tts notice: {e}")
 
-    # ৪. শেষ ব্যাকআপ: gTTS
     print(f"Scene {idx + 1} voice: gTTS safety fallback")
     tts = gTTS(text=text, lang="bn")
     tts.save(str(out_mp3))
@@ -576,7 +562,7 @@ def render_overlay_png(page, template_html: str, scene: dict, idx: int, total: i
 
 def render_scene_clip(media_path: Path, is_video_clip: bool, idx: int,
                       overlay_png: Path, audio_mp3: Path, out_mp4: Path) -> None:
-    audio_dur = get_audio_duration(audio_mp3)
+    audio_dur = get_media_duration(audio_mp3)
     total_dur = audio_dur + 0.45
     frames = max(30, int(round(total_dur * 30)))
 
