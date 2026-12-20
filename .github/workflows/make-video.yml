@@ -8,6 +8,9 @@ on:
         required: true
         default: "ইতালিতে মাটির নিচে আড়াই হাজার বছরের প্রাচীন কবর আবিষ্কার"
 
+permissions:
+  contents: write
+
 jobs:
   make-video:
     runs-on: ubuntu-latest
@@ -40,7 +43,16 @@ jobs:
           VIDEO_TOPIC: ${{ github.event.inputs.topic }}
         run: python generate_video.py
 
-      - name: Upload Maya Short Video MP4
+      - name: Publish Direct MP4 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VIDEO_TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          gh release create "video-${{ github.run_id }}" output/maya_short_video.mp4 \
+            --title "Maya Short Video" \
+            --notes "Topic: $VIDEO_TOPIC"
+
+      - name: Upload Maya Short Video Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Maya-Short-Video
