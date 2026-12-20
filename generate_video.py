@@ -1,15 +1,18 @@
 import asyncio
+import base64
 import html
 import json
 import os
 import re
 import subprocess
 import urllib.parse
+import wave
 from pathlib import Path
 
 import edge_tts
 import requests
 from google import genai
+from google.genai import types
 from gtts import gTTS
 from PIL import Image, ImageDraw, ImageOps
 from playwright.sync_api import sync_playwright
@@ -41,6 +44,22 @@ def get_audio_duration(audio_path: Path) -> float:
     return max(2.5, float(out))
 
 
+def pcm_to_mp3(pcm_bytes: bytes, sample_rate: int, tmp_wav: Path, out_mp3: Path) -> None:
+    with wave.open(str(tmp_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm_bytes)
+    run_cmd([
+        "ffmpeg", "-y",
+        "-i", str(tmp_wav),
+        "-c:a", "libmp3lame",
+        "-b:a", "192k",
+        "-ar", "44100",
+        str(out_mp3)
+    ])
+
+
 def generate_script(topic: str, api_key: str) -> dict:
     client = genai.Client(api_key=api_key)
     prompt = f"""You are a viral Bengali Reels & Shorts producer named Maya (মায়া).
@@ -57,8 +76,8 @@ Return STRICT JSON ONLY in this exact schema (no markdown commentary outside JSO
       "card_detail": "১ লাইনের সহজ ব্যাখ্যা",
       "stat_number": "৬৩টি",
       "stat_label": "ছোট লেবেল",
-      "narration": "স্বাভাবিক কথ্য বাংলায় ১-২টি ছোট বাক্য যা পড়ে শোনানো হবে। সংখ্যাগুলো কথায় লিখলে ভালো যেমন তেষট্টিটি বা আড়াই হাজার।",
-      "image_query": "specific English search query for real historical or news photo",
+      "narration": "স্বাভাবিক কথ্য বাংলায় ১-২টি ছোট বাক্য যা পড়ে শোনানো হবে। সংখ্যাগুলো কথায় লিখুন যেমন তেষট্টিটি বা আড়াই হাজার।",
+      "image_query": "specific English search query for real photo",
       "ai_image_prompt": "photorealistic editorial scene description in English if no real photo exists"
     }}
   ]
@@ -66,10 +85,11 @@ Return STRICT JSON ONLY in this exact schema (no markdown commentary outside JSO
 
 Rules:
 1. Exactly 5 scenes.
-2. 'category_badge' should be 2 words in Bengali (like আজকের খবর, অজানা রহস্য, বা টেক আপডেট).
-3. 'narration' MUST be clear, natural Bangladeshi Bengali, 12-20 words per scene, with numbers written in Bengali words for smooth voiceover.
-4. 'image_query' MUST be specific English keywords so Wikimedia/Wikipedia finds real photos!
-5. 'headline' MUST be punchy and short (max 6 words)."""
+2. 'category_badge' should be 2 words in Bengali (like আজকের খবর, অজানা রহস্য, বা মহাকাশ তথ্য).
+3. 'stat_number' MUST use short Bengali digits/symbols (e.g. ৬৩টি, ২৫০০+, ৯০%, ১ম, ১০০) — NEVER write words like একশ or নব্বই in stat_number.
+4. 'narration' MUST be clear, natural Bangladeshi Bengali, 12-20 words per scene, with numbers written in Bengali words for smooth voiceover.
+5. 'image_query' MUST be concrete English nouns so Wikimedia/Wikipedia finds real photos!
+6. 'headline' MUST be punchy and short (max 6 words)."""
 
     candidates = [
         "gemini-3.5-flash-lite",
@@ -121,7 +141,6 @@ def validate_and_fit_image(src_path: Path, dst_path: Path) -> bool:
 def try_wikimedia_photo(query: str, tmp_path: Path, dst_path: Path) -> str | None:
     bad_words = ("map", "logo", "icon", "flag", "diagram", ".svg", "coat_of_arms")
 
-    # ১. Wikimedia Commons ছবি সার্চ
     try:
         url = "https://commons.wikimedia.org/w/api.php"
         params = {
@@ -159,7 +178,6 @@ def try_wikimedia_photo(query: str, tmp_path: Path, dst_path: Path) -> str | Non
     except Exception as e:
         print(f"Wikimedia search error ({query}): {e}")
 
-    # ২. Wikipedia পেজ মেইন ফটো সার্চ
     try:
         url = "https://en.wikipedia.org/w/api.php"
         params = {
@@ -215,7 +233,6 @@ def try_pexels_photo(query: str, tmp_path: Path, dst_path: Path) -> str | None:
 
 
 def generate_ai_fallback_image(prompt: str, seed: int, tmp_path: Path, dst_path: Path) -> str:
-    # ১. ফ্রি AI ইমেজ জেনারেটর (Pollinations)
     try:
         encoded = urllib.parse.quote(prompt, safe="")
         ai_url = (
@@ -230,7 +247,6 @@ def generate_ai_fallback_image(prompt: str, seed: int, tmp_path: Path, dst_path:
     except Exception as e:
         print(f"AI image generation fallback notice: {e}")
 
-    # ২. সেফটি ব্যাকআপ: সাইবার গ্রাফিক ব্যাকগ্রাউন্ড
     img = Image.new("RGB", (1200, 810), (7, 26, 36))
     draw = ImageDraw.Draw(img)
     for x in range(0, 1200, 60):
@@ -247,32 +263,148 @@ def fetch_scene_photo(scene: dict, idx: int) -> tuple[Path, bool, str]:
     dst_path = WORK_DIR / f"photo_{idx}.jpg"
     query = scene.get("image_query", "") or scene.get("headline", "technology")
 
-    # ধাপ ১: আসল রিয়েল ফটো (Wikimedia / Wikipedia)
     src = try_wikimedia_photo(query, tmp_path, dst_path)
     if src:
         return dst_path, False, src
 
-    # ধাপ ২: রিয়েল ফটো (Pexels - যদি Key থাকে)
     src = try_pexels_photo(query, tmp_path, dst_path)
     if src:
         return dst_path, False, src
 
-    # ধাপ ৩: রিয়েল ছবি না পাওয়া গেলে AI দিয়ে তৈরি
     ai_prompt = scene.get("ai_image_prompt") or f"Photorealistic editorial photo of {query}"
     src = generate_ai_fallback_image(ai_prompt, 100 + idx * 17, tmp_path, dst_path)
     return dst_path, True, src
 
 
-async def build_voiceover_async(text: str, out_mp3: Path) -> None:
+def try_gemini_tts_voice(text: str, api_key: str, tmp_wav: Path, out_mp3: Path) -> bool:
+    try:
+        client = genai.Client(api_key=api_key)
+        resp = client.models.generate_content(
+            model="gemini-2.5-flash-preview-tts",
+            contents=f"Read this Bengali narration naturally and clearly:\n{text}",
+            config=types.GenerateContentConfig(
+                response_modalities=["AUDIO"],
+                speech_config=types.SpeechConfig(
+                    voice_config=types.VoiceConfig(
+                        prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                            voice_name="Aoede"
+                        )
+                    )
+                )
+            )
+        )
+        for cand in (resp.candidates or []):
+            for part in (cand.content.parts or []):
+                ind = getattr(part, "inline_data", None)
+                if ind and getattr(ind, "data", None):
+                    pcm = ind.data
+                    if isinstance(pcm, str):
+                        pcm = base64.b64decode(pcm)
+                    mime = getattr(ind, "mime_type", "") or ""
+                    rate_m = re.search(r"rate=(\d+)", mime)
+                    rate = int(rate_m.group(1)) if rate_m else 24000
+                    if len(pcm) > 4000:
+                        pcm_to_mp3(pcm, rate, tmp_wav, out_mp3)
+                        return True
+    except Exception as e:
+        print(f"Gemini TTS unavailable ({e}), trying Gemini Live Aoede...")
+    return False
+
+
+async def try_gemini_live_aoede(text: str, api_key: str, tmp_wav: Path, out_mp3: Path) -> bool:
+    try:
+        client = genai.Client(api_key=api_key)
+        config = types.LiveConnectConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                        voice_name="Aoede"
+                    )
+                )
+            ),
+            system_instruction=types.Content(
+                parts=[
+                    types.Part(
+                        text=(
+                            "You are Maya (মায়া), a warm, natural Bangladeshi Bengali news narrator. "
+                            "Read ONLY the exact Bengali text provided by the user word-for-word, clearly and expressively. "
+                            "Do NOT add any greeting, intro, or extra words."
+                        )
+                    )
+                ]
+            )
+        )
+
+        async def _run() -> bytearray:
+            pcm_buf = bytearray()
+            async with client.aio.live.connect(
+                model="gemini-2.5-flash-native-audio-preview-12-2025",
+                config=config
+            ) as session:
+                prompt_txt = f"নিচের বাংলা বাক্যটি হুবহু পড়ে শোনাও (অতিরিক্ত কোনো কথা যোগ করবে না):\n{text}"
+                if hasattr(session, "send_client_content"):
+                    await session.send_client_content(
+                        turns=types.Content(
+                            role="user",
+                            parts=[types.Part(text=prompt_txt)]
+                        ),
+                        turn_complete=True
+                    )
+                else:
+                    await session.send(input=prompt_txt, end_of_turn=True)
+
+                async for msg in session.receive():
+                    sc = getattr(msg, "server_content", None)
+                    if not sc:
+                        continue
+                    mt = getattr(sc, "model_turn", None)
+                    if mt and getattr(mt, "parts", None):
+                        for part in mt.parts:
+                            ind = getattr(part, "inline_data", None)
+                            if ind and getattr(ind, "data", None):
+                                d = ind.data
+                                if isinstance(d, str):
+                                    d = base64.b64decode(d)
+                                pcm_buf.extend(d)
+                    if getattr(sc, "turn_complete", False):
+                        break
+            return pcm_buf
+
+        pcm = await asyncio.wait_for(_run(), timeout=35.0)
+        if len(pcm) > 4000:
+            pcm_to_mp3(bytes(pcm), 24000, tmp_wav, out_mp3)
+            return True
+    except Exception as e:
+        print(f"Gemini Live Aoede fallback notice: {e}")
+    return False
+
+
+async def build_voiceover_async(text: str, api_key: str, idx: int, out_mp3: Path) -> None:
+    tmp_wav = WORK_DIR / f"audio_{idx}.wav"
+
+    # ১. মায়ার আসল Gemini Aoede ভয়েস (TTS মডেল)
+    if try_gemini_tts_voice(text, api_key, tmp_wav, out_mp3):
+        print(f"Scene {idx + 1} voice: Gemini TTS (Aoede)")
+        return
+
+    # ২. মায়ার আসল Gemini Live Aoede ভয়েস (অ্যাপের হুবহু একই ভয়েস!)
+    if await try_gemini_live_aoede(text, api_key, tmp_wav, out_mp3):
+        print(f"Scene {idx + 1} voice: Gemini Live (Maya Aoede)")
+        return
+
+    # ৩. ব্যাকআপ: Microsoft Edge Nabanita Neural
     try:
         comm = edge_tts.Communicate(text, voice="bn-BD-NabanitaNeural", rate="+5%")
         await comm.save(str(out_mp3))
         if out_mp3.exists() and out_mp3.stat().st_size > 1500:
+            print(f"Scene {idx + 1} voice: Edge Nabanita")
             return
     except Exception as e:
-        print(f"edge-tts fallback triggered: {e}")
+        print(f"edge-tts notice: {e}")
 
-    # ফ্রি ব্যাকআপ বাংলা ভয়েস
+    # ৪. শেষ সেফটি ব্যাকআপ: gTTS
+    print(f"Scene {idx + 1} voice: gTTS safety fallback")
     tts = gTTS(text=text, lang="bn")
     tts.save(str(out_mp3))
 
@@ -368,16 +500,14 @@ def main() -> None:
     category_badge = script.get("category_badge", "আজকের খবর")
     template_html = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    # অডিও ও ছবি সংগ্রহ
     scene_assets = []
     for idx, sc in enumerate(scenes):
         print(f"Preparing scene {idx + 1}/{len(scenes)}: {sc.get('headline')}")
         photo_path, is_ai, src_name = fetch_scene_photo(sc, idx)
         audio_path = WORK_DIR / f"audio_{idx}.mp3"
-        asyncio.run(build_voiceover_async(sc.get("narration", ""), audio_path))
+        asyncio.run(build_voiceover_async(sc.get("narration", ""), api_key, idx, audio_path))
         scene_assets.append((sc, photo_path, is_ai, src_name, audio_path))
 
-    # Playwright দিয়ে প্রতিটি কার্ড PNG রেন্ডার + FFmpeg দিয়ে ভিডিও তৈরি
     clip_paths = []
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--no-sandbox"])
@@ -395,7 +525,6 @@ def main() -> None:
 
         browser.close()
 
-    # সব ক্লিপ জোড়া লাগিয়ে ফাইনাল MP4
     concat_file = WORK_DIR / "concat.txt"
     concat_file.write_text(
         "\n".join(f"file '{p.resolve()}'" for p in clip_paths),
