@@ -1,29 +1,43 @@
-name: Create Maya Short Video
+name: Dub Video with Maya AI
 
 on:
   workflow_dispatch:
     inputs:
-      topic:
-        description: "ভিডিওর বিষয় বা বাংলা খবর লিখুন"
-        required: true
-        default: "ইতালিতে মাটির নিচে আড়াই হাজার বছরের প্রাচীন কবর আবিষ্কার"
-      media_mode:
-        description: "মিডিয়া মোড"
+      video_url:
+        description: "Google Drive বা ডাইরেক্ট ভিডিও লিংক"
+        required: false
+        default: ""
+      asset_id:
+        description: "অ্যাপ থেকে আপলোড করা ফাইল ID (ঐচ্ছিক)"
+        required: false
+        default: ""
+      target_lang:
+        description: "ডাবিং ভাষা (bn = বাংলা, hi = হিন্দি, en = ইংরেজি)"
         required: false
         type: choice
-        default: "auto"
+        default: "bn"
         options:
-          - auto
-          - photo
-          - video
-          - movie
-          - custom
+          - bn
+          - hi
+          - en
+      add_subtitles:
+        description: "ভিডিওতে সাবটাইটেল দেখাবে?"
+        required: false
+        default: "true"
+      keep_bg_audio:
+        description: "মূল ভিডিওর ব্যাকগ্রাউন্ড সাউন্ড হালকা রাখবে?"
+        required: false
+        default: "true"
+      title:
+        description: "ভিডিওর নাম"
+        required: false
+        default: "Maya Dubbed Video"
 
 permissions:
   contents: write
 
 jobs:
-  make-video:
+  dub-video:
     runs-on: ubuntu-latest
 
     steps:
@@ -40,34 +54,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core
 
-      - name: Install Python dependencies and Chromium
+      - name: Install Dubbing Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          playwright install chromium
-          playwright install-deps chromium
+          pip install google-genai edge-tts gTTS requests gdown
 
-      - name: Generate Maya AI Short Video
+      - name: Run Maya AI Video Dubber
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          VIDEO_TOPIC: ${{ github.event.inputs.topic }}
-          MEDIA_MODE: ${{ github.event.inputs.media_mode || 'auto' }}
-        run: python generate_video.py
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VIDEO_URL: ${{ github.event.inputs.video_url }}
+          RELEASE_ASSET_ID: ${{ github.event.inputs.asset_id }}
+          TARGET_LANG: ${{ github.event.inputs.target_lang || 'bn' }}
+          ADD_SUBTITLES: ${{ github.event.inputs.add_subtitles || 'true' }}
+          KEEP_BG_AUDIO: ${{ github.event.inputs.keep_bg_audio || 'true' }}
+        run: python dub_video.py
 
-      - name: Publish Direct MP4 Release
+      - name: Publish Dubbed MP4 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VIDEO_TOPIC: ${{ github.event.inputs.topic }}
+          DUB_TITLE: ${{ github.event.inputs.title }}
         run: |
           gh release create "video-${{ github.run_id }}" output/maya_short_video.mp4 \
-            --title "Maya Short Video" \
-            --notes "Topic: $VIDEO_TOPIC"
+            --title "Maya Dubbed Video" \
+            --notes "$DUB_TITLE"
 
-      - name: Upload Maya Short Video Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Maya-Short-Video
-          path: output/maya_short_video.mp4
-          retention-days: 1
+      - name: Cleanup Uploaded Source Asset from Dub Inbox
+        if: ${{ always() && github.event.inputs.asset_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/releases/assets/${{ github.event.inputs.asset_id }}" || true
