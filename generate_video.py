@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.parse
 import wave
 from pathlib import Path
@@ -97,22 +98,40 @@ Rules:
     candidates = [
         "gemini-3.5-flash-lite",
         "gemini-2.5-flash-lite",
-        "gemini-2.5-flash"
+        "gemini-2.5-flash",
+        "gemini-3-flash"
     ]
     last_err = None
     raw_text = ""
 
     for model in candidates:
-        try:
-            resp = client.models.generate_content(model=model, contents=prompt)
-            raw_text = resp.text or ""
-            if raw_text:
-                break
-        except Exception as err:
-            last_err = err
-            msg = str(err)
-            if "404" not in msg and "NOT_FOUND" not in msg and "no longer available" not in msg:
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(model=model, contents=prompt)
+                raw_text = resp.text or ""
+                if raw_text:
+                    break
+            except Exception as err:
+                last_err = err
+                msg = str(err)
+                is_transient = any(
+                    k in msg
+                    for k in ("503", "UNAVAILABLE", "high demand", "429", "RESOURCE_EXHAUSTED")
+                )
+                is_not_found = any(
+                    k in msg
+                    for k in ("404", "NOT_FOUND", "no longer available")
+                )
+                if is_transient and attempt == 0:
+                    print(f"Model {model} busy (503/429), retrying in 4s...")
+                    time.sleep(4)
+                    continue
+                if is_transient or is_not_found:
+                    print(f"Switching model from {model}: {msg[:120]}")
+                    break
                 raise
+        if raw_text:
+            break
 
     if not raw_text:
         raise RuntimeError(f"Gemini script generation failed: {last_err}")
@@ -415,7 +434,6 @@ def try_gemini_tts_voice(text: str, api_key: str, tmp_wav: Path, out_mp3: Path) 
                         rate = int(rate_m.group(1)) if rate_m else 24000
                         if len(pcm) > 4000:
                             pcm_to_mp3(pcm, rate, tmp_wav, out_mp3)
-                            print(f"Gemini TTS Aoede succeeded ({api_ver})")
                             return True
         except Exception as e:
             print(f"Gemini TTS ({api_ver}) notice: {e}")
