@@ -56,34 +56,86 @@
       );
       pointer-events: none;
     }
+    #storm-tint {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      display: none;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #fx-back-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+    #fx-front-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
     #speaker-badge {
       position: absolute;
       top: 90px;
-      left: 52px;
+      left: 44px;
       background: rgba(15, 23, 42, 0.88);
       border: 3px solid #facc15;
       border-radius: 18px;
-      padding: 14px 26px;
+      padding: 12px 24px;
       color: #ffffff;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
       display: none;
       z-index: 20;
+      max-width: 520px;
     }
     #speaker-name {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 900;
       color: #facc15;
       line-height: 1.2;
     }
     #speaker-role {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       color: #e2e8f0;
       margin-top: 2px;
     }
+    #channel-badge {
+      position: absolute;
+      top: 90px;
+      right: 44px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 2.5px solid rgba(56, 189, 248, 0.75);
+      border-radius: 999px;
+      padding: 10px 22px 10px 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+    }
+    #channel-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #22d3ee, #10b981);
+      color: #041014;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #channel-name {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
     #popup-pill {
       position: absolute;
-      top: 240px;
+      top: 235px;
       left: 50%;
       transform: translateX(-50%) scale(0);
       background: linear-gradient(135deg, #0f172a, #1e293b);
@@ -189,6 +241,44 @@
       padding-top: 10px;
       height: 90px;
     }
+    #outro-card {
+      position: absolute;
+      top: 340px;
+      left: 90px;
+      right: 90px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 5px solid #facc15;
+      border-radius: 32px;
+      padding: 46px 36px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: none;
+      z-index: 26;
+    }
+    #outro-title {
+      font-size: 52px;
+      font-weight: 900;
+      color: #facc15;
+      margin-bottom: 18px;
+    }
+    #outro-sub {
+      font-size: 34px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 32px;
+      line-height: 1.4;
+    }
+    #outro-btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border: 4px solid #ffffff;
+      border-radius: 999px;
+      padding: 20px 54px;
+      font-size: 38px;
+      font-weight: 900;
+      color: #ffffff;
+    }
     #subtitle-wrap {
       position: absolute;
       left: 56px;
@@ -228,11 +318,19 @@
       <img id="bg-img" alt="scene background" />
       <div id="bg-svg-wrap"></div>
     </div>
+    <div id="storm-tint"></div>
     <div id="vignette"></div>
+
+    <div id="fx-back-layer"></div>
 
     <div id="speaker-badge">
       <div id="speaker-name"></div>
       <div id="speaker-role"></div>
+    </div>
+
+    <div id="channel-badge">
+      <div id="channel-avatar">M</div>
+      <div id="channel-name">Maya Story BD</div>
     </div>
 
     <div id="popup-pill"></div>
@@ -243,9 +341,17 @@
       <div id="char-center" class="char-slot"></div>
     </div>
 
+    <div id="fx-front-layer"></div>
+
     <div id="ledger-card">
       <div id="ledger-header">হিসাব</div>
       <div id="ledger-rows"></div>
+    </div>
+
+    <div id="outro-card">
+      <div id="outro-title">ধন্যবাদ!</div>
+      <div id="outro-sub">গল্পটি ভালো লাগলে লাইক ও সাবস্ক্রাইব করুন</div>
+      <div id="outro-btn">👍 LIKE &amp; SUBSCRIBE</div>
     </div>
 
     <div id="subtitle-wrap">
@@ -334,6 +440,114 @@
           </svg>`;
       }
 
+      function renderFxFrame(effect, sec) {
+        const backLayer = document.getElementById("fx-back-layer");
+        const frontLayer = document.getElementById("fx-front-layer");
+        const stormTint = document.getElementById("storm-tint");
+        const fx = (effect || "none").toLowerCase();
+
+        stormTint.style.display = fx === "rain" ? "block" : "none";
+        if (fx === "none" || !fx) {
+          backLayer.innerHTML = "";
+          frontLayer.innerHTML = "";
+          return;
+        }
+
+        if (fx === "fish_jump") {
+          frontLayer.innerHTML = "";
+          const fishDefs = [
+            { x0: 150, speed: 1.1, phase: 0.0, col: "#f97316" },
+            { x0: 470, speed: 0.9, phase: 0.8, col: "#cbd5e1" },
+            { x0: 760, speed: 1.2, phase: 1.5, col: "#fbbf24" }
+          ];
+          const fishSvg = fishDefs.map((f) => {
+            const p = ((sec * f.speed + f.phase) % 2.2) / 2.2;
+            const arc = Math.sin(p * Math.PI);
+            const x = f.x0 + p * 120;
+            const y = 1090 - arc * 260;
+            const rot = (0.5 - p) * 55;
+            const rippleR = 25 + ((p * 80) % 70);
+            const rippleOp = Math.max(0, 1 - p);
+            return `
+              <ellipse cx="${x.toFixed(1)}" cy="1110" rx="${rippleR.toFixed(1)}" ry="${(rippleR * 0.25).toFixed(1)}" fill="none" stroke="rgba(255,255,255,${rippleOp.toFixed(2)})" stroke-width="5"/>
+              <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})">
+                <path d="M55,14 L78,0 L74,28 Z" fill="${f.col}" stroke="#1f1712" stroke-width="3.5"/>
+                <ellipse cx="30" cy="14" rx="30" ry="16" fill="${f.col}" stroke="#1f1712" stroke-width="3.5"/>
+                <circle cx="13" cy="11" r="4" fill="#1f1712"/>
+              </g>`;
+          }).join("");
+          backLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${fishSvg}</svg>`;
+          return;
+        }
+
+        backLayer.innerHTML = "";
+        if (fx === "rain") {
+          let drops = "";
+          for (let i = 0; i < 34; i++) {
+            const x = (i * 73 + Math.floor(sec * 220)) % 1080;
+            const y = (i * 197 + Math.floor(sec * 1350)) % 1920;
+            drops += `<line x1="${x}" y1="${y}" x2="${x - 14}" y2="${y + 54}" stroke="rgba(186,230,253,0.68)" stroke-width="4" stroke-linecap="round"/>`;
+          }
+          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${drops}</svg>`;
+          return;
+        }
+
+        if (fx === "money_rain") {
+          let notes = "";
+          for (let i = 0; i < 14; i++) {
+            const x = 60 + ((i * 149) % 940) + Math.sin(sec * 3 + i) * 32;
+            const y = ((i * 211 + sec * (280 + (i % 4) * 55)) % 2050) - 80;
+            const rot = Math.sin(sec * 4 + i) * 28;
+            notes += `
+              <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})">
+                <rect x="0" y="0" width="66" height="34" rx="5" fill="#22c55e" stroke="#1f1712" stroke-width="3"/>
+                <text x="33" y="24" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff">৳</text>
+              </g>`;
+          }
+          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${notes}</svg>`;
+          return;
+        }
+
+        if (fx === "confetti") {
+          const colors = ["#facc15", "#22c55e", "#ef4444", "#38bdf8", "#ec4899"];
+          let bits = "";
+          for (let i = 0; i < 28; i++) {
+            const x = 40 + ((i * 131) % 1000) + Math.sin(sec * 4 + i) * 25;
+            const y = ((i * 173 + sec * (360 + (i % 5) * 60)) % 2000) - 60;
+            const rot = (sec * 180 + i * 40) % 360;
+            bits += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="22" height="12" rx="3" fill="${colors[i % colors.length]}" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+          }
+          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${bits}</svg>`;
+          return;
+        }
+
+        if (fx === "hearts") {
+          let hearts = "";
+          for (let i = 0; i < 10; i++) {
+            const x = 90 + ((i * 193) % 900) + Math.sin(sec * 2.5 + i) * 24;
+            const y = 1650 - ((i * 220 + sec * 210) % 1450);
+            const op = Math.max(0.15, 0.85 - (1650 - y) / 1600);
+            hearts += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="44" opacity="${op.toFixed(2)}">❤️</text>`;
+          }
+          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${hearts}</svg>`;
+          return;
+        }
+
+        if (fx === "stars") {
+          let stars = "";
+          for (let i = 0; i < 18; i++) {
+            const x = 50 + ((i * 167) % 980);
+            const y = 160 + ((i * 113) % 720);
+            const r = 4 + Math.abs(Math.sin(sec * 3 + i)) * 7;
+            stars += `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fef08a" opacity="0.85"/>`;
+          }
+          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${stars}</svg>`;
+          return;
+        }
+
+        frontLayer.innerHTML = "";
+      }
+
       window.initScene = function (scene) {
         currentScene = scene || {};
         const bgImg = document.getElementById("bg-img");
@@ -347,6 +561,10 @@
           bgImg.style.display = "none";
           bgWrap.innerHTML = buildFallbackBgSVG(currentScene.bgType);
         }
+
+        const chName = currentScene.channelName || "Maya Story BD";
+        document.getElementById("channel-name").textContent = chName;
+        document.getElementById("channel-avatar").textContent = chName.trim().charAt(0).toUpperCase() || "M";
 
         const badge = document.getElementById("speaker-badge");
         if (currentScene.speakerName) {
@@ -376,7 +594,11 @@
         });
 
         const ledgerCard = document.getElementById("ledger-card");
+        const outroCard = document.getElementById("outro-card");
         const charLayer = document.getElementById("characters-layer");
+
+        ledgerCard.style.display = "none";
+        outroCard.style.display = "none";
 
         if (currentScene.mode === "ledger" && Array.isArray(currentScene.ledgerRows)) {
           charLayer.style.display = "none";
@@ -388,8 +610,25 @@
               <span>${row.label || ""}</span>
               <span>${row.value || ""}</span>
             </div>`).join("");
+        } else if (currentScene.mode === "outro") {
+          charLayer.style.display = "block";
+          outroCard.style.display = "block";
+          document.getElementById("outro-title").textContent = currentScene.outroTitle || "ধন্যবাদ!";
+          document.getElementById("outro-sub").textContent = currentScene.outroSub || "গল্পটি ভালো লাগলে লাইক ও সাবস্ক্রাইব করুন";
+          document.getElementById("outro-btn").textContent = currentScene.outroBtn || "👍 LIKE & SUBSCRIBE";
+          const chars = currentScene.characters || [{ id: "narrator", position: "center", emotion: "happy", pose: "waving", isSpeaker: true }];
+          chars.forEach((c) => {
+            const slotEl = slots[c.position || "center"] || slots.center;
+            slotEl.style.display = "block";
+            slotEl.innerHTML = window.MayaCartoonChars.renderCharacterSVG(c.id || "narrator", {
+              emotion: c.emotion || "happy",
+              pose: c.pose || "waving",
+              prop: c.prop || "none",
+              shirtColor: c.shirtColor || "",
+              flip: c.position === "right"
+            });
+          });
         } else {
-          ledgerCard.style.display = "none";
           charLayer.style.display = "block";
           const chars = currentScene.characters || [];
           chars.forEach((c) => {
@@ -418,6 +657,8 @@
         const scale = 1.0 + progress * 0.055;
         bgLayer.style.transform = `scale(${scale.toFixed(4)})`;
 
+        renderFxFrame(currentScene.effect, sec);
+
         const pill = document.getElementById("popup-pill");
         if (pill.style.display !== "none") {
           const pT = Math.max(0, Math.min(1, (sec - 0.15) / 0.32));
@@ -438,7 +679,7 @@
         }
 
         const chars = currentScene.characters || [];
-        const fps = currentScene.fps || 24;
+        const fps = currentScene.fps || 18;
         const frameIdx = Math.max(0, Math.floor(sec * fps));
         const mouthFrames = currentScene.mouthFrames || [];
         const mouthState = mouthFrames[frameIdx] || "closed";
@@ -447,16 +688,26 @@
           const pos = c.position || (chars.length === 1 ? "center" : "left");
           const slotEl = slots[pos] || slots.center;
 
-          const enterT = Math.max(0, Math.min(1, sec / 0.38));
+          const enterT = Math.max(0, Math.min(1, sec / 0.48));
           const ease = 1 - Math.pow(1 - enterT, 3);
           let slideX = 0;
-          if (pos === "left") slideX = (1 - ease) * -120;
-          else if (pos === "right") slideX = (1 - ease) * 120;
+          if (pos === "left") slideX = (1 - ease) * -140;
+          else if (pos === "right") slideX = (1 - ease) * 140;
+
+          const motion = (c.motion || "walk").toLowerCase();
+          let extraY = Math.sin(sec * 2.6 + idx) * 3.0;
+          let extraX = 0;
+          if (enterT < 1 && motion !== "idle") {
+            extraY -= Math.abs(Math.sin(sec * 16)) * 14.0;
+          } else if (motion === "bounce") {
+            extraY -= Math.abs(Math.sin(sec * 6.5)) * 16.0;
+          } else if (motion === "shake") {
+            extraX += Math.sin(sec * 36) * 6.0;
+          }
 
           const isSpeaker = !!c.isSpeaker;
-          const breath = Math.sin(sec * 2.6 + idx) * 3.0;
           const activeZoom = isSpeaker ? 1.03 : 0.97;
-          slotEl.style.transform = `translate3d(${slideX.toFixed(1)}px, ${breath.toFixed(1)}px, 0) scale(${activeZoom})`;
+          slotEl.style.transform = `translate3d(${(slideX + extraX).toFixed(1)}px, ${extraY.toFixed(1)}px, 0) scale(${activeZoom})`;
           slotEl.style.zIndex = isSpeaker ? "15" : "11";
 
           const blinkPhase = (sec + idx * 1.1) % 3.4;
