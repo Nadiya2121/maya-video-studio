@@ -4,13 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Video topic or news headline"
+        description: "Topic, story idea, or full ChatGPT script"
         required: false
         default: "আজকের সবচেয়ে অবাক করা খবর"
       media_mode:
-        description: "Media mode (auto, photo, video, movie, custom)"
+        description: "Media mode (auto, cartoon, story, photo, video, movie, custom)"
         required: false
         default: "auto"
+      script_text:
+        description: "Optional full custom script or dialogues"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -18,7 +22,7 @@ permissions:
 jobs:
   build-video:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -48,6 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TOPIC: ${{ github.event.inputs.topic || 'আজকের সবচেয়ে অবাক করা খবর' }}
           VIDEO_TOPIC: ${{ github.event.inputs.topic || 'আজকের সবচেয়ে অবাক করা খবর' }}
+          SCRIPT_TEXT: ${{ github.event.inputs.script_text }}
           MEDIA_MODE: ${{ github.event.inputs.media_mode || 'auto' }}
         run: python generate_video.py
 
