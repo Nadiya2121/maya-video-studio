@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   build-video:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
@@ -32,17 +32,30 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
-      - name: Install FFmpeg and Bengali fonts
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install Bengali fonts and FFmpeg if missing
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core
+          else
+            sudo apt-get install -y --no-install-recommends fonts-noto-core
+          fi
 
       - name: Install Python dependencies and Playwright
         run: |
-          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          playwright install chromium --with-deps
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
 
       - name: Generate Maya Short Video
         env:
