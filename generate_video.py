@@ -24,12 +24,13 @@ from playwright.sync_api import sync_playwright
 OUTPUT_DIR = Path("output")
 WORK_DIR = Path("workdir")
 CUSTOM_CLIPS_DIR = Path("custom_clips")
+BGM_DIR = Path("bgm")
 TEMPLATE_PATH = Path("templates/card_template.html")
 CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/3.2 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/3.5 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -101,7 +102,8 @@ def publish_live_preview(
     stage: str,
     label: str,
     dialogue: str = "",
-    thumb_b64: str = ""
+    thumb_b64: str = "",
+    seo: dict | None = None
 ) -> None:
     global _LIVE_RELEASE_ID
     gh_token = os.environ.get("GH_TOKEN", "").strip()
@@ -110,7 +112,7 @@ def publish_live_preview(
     if not gh_token or not gh_repo or not run_id:
         return
 
-    payload = json.dumps({
+    body_obj: dict = {
         "run_id": run_id,
         "pct": max(0, min(100, int(pct))),
         "stage": stage,
@@ -118,8 +120,11 @@ def publish_live_preview(
         "dialogue": dialogue[:220],
         "thumb_b64": thumb_b64,
         "ts": int(time.time())
-    }, ensure_ascii=False)
+    }
+    if seo:
+        body_obj["seo"] = seo
 
+    payload = json.dumps(body_obj, ensure_ascii=False)
     gh_headers = {
         "Authorization": f"Bearer {gh_token}",
         "Accept": "application/vnd.github+json",
@@ -196,6 +201,47 @@ def pcm_to_mp3(pcm_bytes: bytes, sample_rate: int, tmp_wav: Path, out_mp3: Path)
     ])
 
 
+def find_bgm_file(mood: str) -> Path | None:
+    if not BGM_DIR.exists():
+        return None
+    exts = {".mp3", ".wav", ".m4a", ".ogg"}
+    files = [p for p in sorted(BGM_DIR.iterdir()) if p.is_file() and p.suffix.lower() in exts]
+    if not files:
+        return None
+    m = (mood or "calm").lower()
+    for p in files:
+        if m in p.stem.lower():
+            return p
+    return files[0]
+
+
+def mix_background_music(video_mp4: Path, mood: str) -> None:
+    bgm_file = find_bgm_file(mood)
+    if not bgm_file:
+        return
+    try:
+        print(f"Mixing background music ({bgm_file.name}) at 13% volume...")
+        tmp_out = WORK_DIR / "final_with_bgm.mp4"
+        run_cmd([
+            "ffmpeg", "-y",
+            "-i", str(video_mp4),
+            "-stream_loop", "-1",
+            "-i", str(bgm_file),
+            "-filter_complex",
+            "[0:a]volume=1.0[vo];[1:a]volume=0.13[bg];[vo][bg]amix=inputs=2:duration=first:normalize=0,aresample=44100[aout]",
+            "-map", "0:v:0",
+            "-map", "[aout]",
+            "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", "44100",
+            "-shortest", "-movflags", "+faststart",
+            str(tmp_out)
+        ])
+        if tmp_out.exists() and tmp_out.stat().st_size > 10000:
+            tmp_out.replace(video_mp4)
+    except Exception as e:
+        print(f"BGM mix notice: {e}")
+
+
 def call_gemini_json(prompt: str, api_key: str) -> dict:
     client = genai.Client(api_key=api_key)
     candidates = [
@@ -266,25 +312,41 @@ def is_cartoon_request(topic: str, media_mode: str, script_text: str) -> bool:
     return False
 
 
+def detect_part_mode(raw_input: str) -> tuple[bool, int]:
+    low = raw_input.lower()
+    if any(k in low for k in ("পার্ট ১", "পর্ব ১", "part 1", "part-1")):
+        return (True, 1)
+    if any(k in low for k in ("পার্ট ২", "পর্ব ২", "part 2", "part-2")):
+        return (False, 2)
+    return (False, 0)
+
+
 # ============================================================
 # PART 1: 2D CARTOON STORY & MULTI-VOICE ENGINE
 # ============================================================
 
-def generate_cartoon_script(raw_input: str, api_key: str, is_custom_script: bool) -> dict:
+def generate_cartoon_script(raw_input: str, api_key: str, is_custom_script: bool, part_num: int) -> dict:
     char_list_str = ", ".join(CARTOON_CHAR_IDS)
 
     if is_custom_script:
         task_instruction = f"""The user provided their OWN FULL SCRIPT / STORY (from ChatGPT or written by hand).
 Convert the user's EXACT script below into structured 2D animated cartoon scenes.
 CRITICAL: DO NOT rewrite, invent a new plot, or skip the user's dialogues! Keep every dialogue and story beat faithful to the user's exact script.
+{"Focus on Part 1 smoothly if the script has multiple parts." if part_num == 1 else ""}
 
 USER SCRIPT:
 \"\"\"{raw_input}\"\"\""""
     else:
-        task_instruction = f"""Create a gripping, emotional or funny 2D animated Bengali story script (about 60-95 seconds, 8 to 12 scenes) about:
-TOPIC: {raw_input}"""
+        part_hint = ""
+        if part_num == 1:
+            part_hint = "This is PART 1 (পর্ব ১) — build up the story deeply and end at an exciting cliffhanger!"
+        elif part_num == 2:
+            part_hint = "This is PART 2 (পর্ব ২) — continue and give a satisfying climax and moral ending!"
+        task_instruction = f"""Create a gripping, emotional or funny 2D animated Bengali story script (about 75-180 seconds, 10 to 22 scenes depending on story depth) about:
+TOPIC: {raw_input}
+{part_hint}"""
 
-    prompt = f"""You are Maya (মায়া), a Bangladeshi 2D Cartoon Story Director (like popular Bengali moral/funny 2D animated Reels).
+    prompt = f"""You are Maya (মায়া), a Bangladeshi 2D Cartoon Story Director (like Arafat Islam Animator & popular Bengali animated story channels).
 {task_instruction}
 
 Available 2D Character IDs (pick ONLY from this exact list):
@@ -296,19 +358,26 @@ village_house, pond, pond_night, indoor_room, market, office, city
 Available Hand Props:
 none, money, fish, phone, book, file, box, bag, mic, cup, food, trophy
 
+Available Scene Effects (use thoughtfully when it matches the action!):
+none, fish_jump, money_rain, confetti, rain, hearts, stars
+
 Return STRICT JSON ONLY:
 {{
   "title": "গল্পের নাম",
+  "mood": "emotional",
+  "seo_title": "ভাইরাল বাংলা টাইটেল (ইউটিউব/ফেসবুকের জন্য)",
+  "seo_description": "গল্প সম্পর্কে ২ লাইনের সুন্দর বাংলা বিবরণ",
+  "seo_hashtags": "#BanglaCartoon #BengaliStory #AnimationBD #MayaStory",
   "scenes": [
     {{
       "mode": "dialogue",
       "bg_key": "village_pond_day",
       "bg_type": "pond",
       "bg_prompt": "2D flat vector cartoon background illustration of a sunny Bangladeshi village pond with green trees and coconut tree, clean bold dark outlines, bright colors, NO people, NO characters, NO text",
+      "effect": "fish_jump",
       "speaker_name": "বাবা",
       "speaker_role": "সজীবের বাবা",
       "speaker_voice": "old_male",
-      "active_position": "right",
       "dialogue": "স্বাভাবিক কথ্য বাংলায় ডায়লগ বা বর্ণনা। সংখ্যাগুলো কথায় লিখুন যাতে ভয়েস সুন্দর হয়।",
       "popup_text": "পচা পুকুর",
       "popup_style": "highlight",
@@ -318,6 +387,7 @@ Return STRICT JSON ONLY:
           "position": "left",
           "emotion": "sad",
           "pose": "idle",
+          "motion": "walk",
           "prop": "none",
           "shirt_color": "",
           "is_speaker": false
@@ -327,6 +397,7 @@ Return STRICT JSON ONLY:
           "position": "right",
           "emotion": "angry",
           "pose": "pointing",
+          "motion": "shake",
           "prop": "none",
           "shirt_color": "",
           "is_speaker": true
@@ -339,21 +410,23 @@ Return STRICT JSON ONLY:
 }}
 
 STRICT CARTOON RULES:
-1. Scene count: 8 to 14 scenes (up to 16 if user's custom script is long). Keep each 'dialogue' concise (10-22 words) so every scene is snappy and engaging!
-2. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
-3. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). NEVER put 3 characters.
-4. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
-5. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
-6. Reuse the SAME 'bg_key' whenever multiple scenes happen in the same place so the background stays consistent!
-7. 'bg_prompt' MUST always be in English, explicitly specifying "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
-8. For calculation/list moments, you may set "mode": "ledger", provide "ledger_title" and 3-5 "ledger_rows": [{{"label": "খরচ", "value": "৳২,৯০,০০০", "total": false}}, {{"label": "লাভ", "value": "৳২,৭৪,০০০", "total": true}}].
-9. 'popup_style' can be "", "highlight" (red), or "money" (green). Leave 'popup_text' empty if not needed."""
+1. Scene count: 10 to 26 scenes (keep every 'dialogue' concise 10-22 words so pacing is crisp!).
+2. 'mood' MUST be one of: "happy", "sad", "emotional", "suspense", "funny".
+3. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
+4. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). Keep each character's 'id' and 'shirt_color' consistent across ALL scenes!
+5. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
+6. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
+7. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
+8. 'effect': use "fish_jump" for pond/fishing scenes, "money_rain" for profit/money scenes, "confetti" for victory/happy endings, "rain" for sad/stormy/rain scenes, "hearts" for family love, "stars" for night scenes, otherwise "none".
+9. Reuse the SAME 'bg_key' whenever multiple scenes happen in the same place!
+10. 'bg_prompt' MUST always be in English: "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
+11. For profit/loss or rule lists, use "mode": "ledger", "ledger_title", and 3-5 "ledger_rows": [{{"label": "...", "value": "...", "total": false/true}}]."""
 
     data = call_gemini_json(prompt, api_key)
     scenes = data.get("scenes", [])
     if not scenes:
         raise ValueError("Gemini cartoon script returned no scenes.")
-    data["scenes"] = scenes[:16]
+    data["scenes"] = scenes[:27]
     return data
 
 
@@ -530,7 +603,7 @@ async def build_cartoon_voice_async(
     gTTS(text=text, lang="bn").save(str(out_mp3))
 
 
-def compute_mouth_frames(audio_mp3: Path, total_dur: float, fps: int = 24) -> list[str]:
+def compute_mouth_frames(audio_mp3: Path, total_dur: float, fps: int = 18) -> list[str]:
     sync_wav = WORK_DIR / f"sync_{audio_mp3.stem}.wav"
     run_cmd([
         "ffmpeg", "-y", "-i", str(audio_mp3),
@@ -544,7 +617,7 @@ def compute_mouth_frames(audio_mp3: Path, total_dur: float, fps: int = 24) -> li
 
     samples = array.array("h")
     samples.frombytes(raw)
-    total_frames = max(12, int(round(total_dur * fps)))
+    total_frames = max(10, int(round(total_dur * fps)))
     sp_per_frame = max(1, int(sr / fps))
 
     mouth_seq: list[str] = []
@@ -578,8 +651,8 @@ def render_cartoon_scene_clip(
     fps: int,
     out_mp4: Path
 ) -> bytes | None:
-    total_frames = max(12, int(round(total_dur * fps)))
-    preview_frame_idx = min(total_frames - 1, max(1, int(0.48 * fps)))
+    total_frames = max(10, int(round(total_dur * fps)))
+    preview_frame_idx = min(total_frames - 1, max(1, int(0.55 * fps)))
     captured_preview: bytes | None = None
 
     page.evaluate("(data) => window.initScene(data)", scene_payload)
@@ -598,7 +671,7 @@ def render_cartoon_scene_clip(
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "21",
-        "-r", str(fps),
+        "-r", "24",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
@@ -639,12 +712,57 @@ def render_cartoon_scene_clip(
 
 
 def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -> None:
-    print("Running 2D Cartoon Animation Studio...")
+    print("Running 2D Cartoon Animation Studio (18fps Turbo)...")
+    channel_name = (os.environ.get("CHANNEL_NAME") or "Maya Story BD").strip()
+    is_part_1, part_num = detect_part_mode(raw_input)
+
     publish_live_preview(18, "script", "✍️ গল্প ও কার্টুন ডায়লগ লেখা হচ্ছে...")
-    script = generate_cartoon_script(raw_input, api_key, is_custom_script)
-    scenes = script["scenes"]
+    script = generate_cartoon_script(raw_input, api_key, is_custom_script, part_num)
+    scenes = list(script["scenes"])
+
+    if not any(s.get("mode") == "outro" for s in scenes):
+        if is_part_1:
+            scenes.append({
+                "mode": "outro",
+                "bg_type": "city",
+                "effect": "stars",
+                "speaker_name": channel_name,
+                "speaker_role": "পর্ব ১ সমাপ্ত",
+                "speaker_voice": "narrator",
+                "dialogue": "এই গল্পের পরের পর্ব ২ দেখতে চ্যানেলটি সাবস্ক্রাইব করে সাথেই থাকুন!",
+                "outro_title": "চলবে... পর্ব ২ আসছে!",
+                "outro_sub": "পরের পর্ব সবার আগে পেতে সাবস্ক্রাইব করুন",
+                "outro_btn": "🔔 SUBSCRIBE FOR PART 2",
+                "characters": [{"id": "narrator", "position": "center", "emotion": "happy", "pose": "waving", "motion": "bounce", "is_speaker": True}]
+            })
+        else:
+            scenes.append({
+                "mode": "outro",
+                "bg_type": "village_house",
+                "effect": "confetti",
+                "speaker_name": channel_name,
+                "speaker_role": "ধন্যবাদ",
+                "speaker_voice": "narrator",
+                "dialogue": "গল্পটি ভালো লাগলে অবশ্যই একটি লাইক দিন এবং সাবস্ক্রাইব করুন!",
+                "outro_title": "ধন্যবাদ!",
+                "outro_sub": "নতুন কার্টুন গল্প পেতে লাইক ও সাবস্ক্রাইব করুন",
+                "outro_btn": "👍 LIKE & SUBSCRIBE",
+                "characters": [{"id": "narrator", "position": "center", "emotion": "happy", "pose": "waving", "motion": "bounce", "is_speaker": True}]
+            })
+
     total_scenes = len(scenes)
-    fps = 24
+    fps = 18
+    mood = script.get("mood", "emotional")
+    seo_meta = {
+        "title": script.get("seo_title") or script.get("title") or "বাংলা ২ডি কার্টুন গল্প",
+        "description": script.get("seo_description") or "",
+        "hashtags": script.get("seo_hashtags") or "#BanglaCartoon #AnimationBD"
+    }
+    (OUTPUT_DIR / "video_meta.json").write_text(
+        json.dumps(seo_meta, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
+    print(f"SEO Title: {seo_meta['title']} | Tags: {seo_meta['hashtags']}")
 
     bg_cache: dict[str, str] = {}
     prepared = []
@@ -662,7 +780,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
         print(f"Preparing cartoon scene {idx + 1}/{total_scenes} ({speaker_voice})...")
 
         bg_uri = ""
-        if sc.get("mode") != "ledger":
+        if sc.get("mode") not in ("ledger", "outro"):
             bg_uri = get_cartoon_bg_data_uri(
                 sc.get("bg_key", f"loc_{idx}"),
                 sc.get("bg_prompt", "2D cartoon village scenery"),
@@ -688,6 +806,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
                 "position": pos,
                 "emotion": c.get("emotion", "neutral"),
                 "pose": c.get("pose", "idle"),
+                "motion": c.get("motion", "walk"),
                 "prop": c.get("prop", "none"),
                 "shirtColor": c.get("shirt_color", ""),
                 "isSpeaker": bool(c.get("is_speaker", False))
@@ -695,8 +814,10 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
 
         payload = {
             "mode": sc.get("mode", "dialogue"),
+            "channelName": channel_name,
             "bgImageUri": bg_uri,
             "bgType": sc.get("bg_type", "village_house"),
+            "effect": sc.get("effect", "none"),
             "speakerName": sc.get("speaker_name", ""),
             "speakerRole": sc.get("speaker_role", ""),
             "popupText": sc.get("popup_text", ""),
@@ -705,6 +826,9 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             "characters": norm_chars,
             "ledgerTitle": sc.get("ledger_title", "হিসাব"),
             "ledgerRows": sc.get("ledger_rows", []),
+            "outroTitle": sc.get("outro_title", "ধন্যবাদ!"),
+            "outroSub": sc.get("outro_sub", "গল্পটি ভালো লাগলে লাইক ও সাবস্ক্রাইব করুন"),
+            "outroBtn": sc.get("outro_btn", "👍 LIKE & SUBSCRIBE"),
             "duration": total_dur,
             "fps": fps,
             "mouthFrames": mouth_frames,
@@ -743,7 +867,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
 
         browser.close()
 
-    publish_live_preview(95, "stitching", "🧩 সব দৃশ্য একসাথে জোড়া লাগিয়ে ফাইনাল MP4 বানানো হচ্ছে...")
+    publish_live_preview(95, "stitching", "🧩 সব দৃশ্য একসাথে জোড়া লাগানো হচ্ছে...")
     concat_file = WORK_DIR / "concat.txt"
     concat_file.write_text(
         "\n".join(f"file '{p.resolve()}'" for p in clip_paths),
@@ -759,7 +883,9 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
         "-movflags", "+faststart",
         str(final_mp4)
     ])
-    publish_live_preview(100, "done", "✅ কার্টুন ভিডিও তৈরি সম্পন্ন! এখন ডাউনলোড হচ্ছে...")
+
+    mix_background_music(final_mp4, mood)
+    publish_live_preview(100, "done", "✅ কার্টুন ভিডিও তৈরি সম্পন্ন!", seo=seo_meta)
     print(f"SUCCESS! 2D Cartoon video ready at: {final_mp4}")
 
 
@@ -778,6 +904,8 @@ Return STRICT JSON ONLY (no markdown outside JSON):
   "content_type": "tutorial",
   "category_badge": "টেক আপডেট",
   "movie_title_en": "",
+  "seo_title": "ভাইরাল বাংলা টাইটেল",
+  "seo_hashtags": "#BanglaShorts #TechBD #MayaAI",
   "scenes": [
     {{
       "step_label": "মূল তথ্য • ১/৫",
@@ -1253,6 +1381,7 @@ def run_news_pipeline(topic: str, media_mode: str, api_key: str) -> None:
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
         "-c", "copy", "-movflags", "+faststart", str(final_mp4)
     ])
+    mix_background_music(final_mp4, "news")
     publish_live_preview(100, "done", "✅ ভিডিও তৈরি সম্পন্ন! এখন ডাউনলোড হচ্ছে...")
     print(f"SUCCESS! News/Info video ready at: {final_mp4}")
 
