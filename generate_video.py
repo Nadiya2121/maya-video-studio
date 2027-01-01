@@ -25,12 +25,13 @@ OUTPUT_DIR = Path("output")
 WORK_DIR = Path("workdir")
 CUSTOM_CLIPS_DIR = Path("custom_clips")
 BGM_DIR = Path("bgm")
+BG_LIBRARY_DIR = Path("bg_library")
 TEMPLATE_PATH = Path("templates/card_template.html")
 CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/3.5 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/4.0 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -62,7 +63,9 @@ CARTOON_CHAR_IDS = [
     "shopkeeper", "officer", "doctor", "police", "teacher", "student",
     "grandpa", "grandma", "farmer", "fisherman", "boss", "worker", "chef",
     "rickshaw", "child_boy", "child_girl", "rich_man", "poor_man",
-    "lawyer", "reporter", "villain", "aunt", "narrator"
+    "lawyer", "reporter", "villain", "aunt", "narrator",
+    "thief", "king", "queen", "ghost", "scientist", "soldier",
+    "judge", "beggar", "groom", "bride"
 ]
 
 CARTOON_KEYWORDS = (
@@ -342,11 +345,11 @@ USER SCRIPT:
             part_hint = "This is PART 1 (পর্ব ১) — build up the story deeply and end at an exciting cliffhanger!"
         elif part_num == 2:
             part_hint = "This is PART 2 (পর্ব ২) — continue and give a satisfying climax and moral ending!"
-        task_instruction = f"""Create a gripping, emotional or funny 2D animated Bengali story script (about 75-180 seconds, 10 to 22 scenes depending on story depth) about:
+        task_instruction = f"""Create a gripping, emotional, funny, horror, fairy-tale or moral 2D animated Bengali story script (about 75-180 seconds, 10 to 22 scenes depending on story depth) about:
 TOPIC: {raw_input}
 {part_hint}"""
 
-    prompt = f"""You are Maya (মায়া), a Bangladeshi 2D Cartoon Story Director (like Arafat Islam Animator & popular Bengali animated story channels).
+    prompt = f"""You are Maya (মায়া), a super-creative Bangladeshi 2D Cartoon Story Director (like Arafat Islam Animator & top Bengali animated story channels).
 {task_instruction}
 
 Available 2D Character IDs (pick ONLY from this exact list):
@@ -356,10 +359,21 @@ Available Fallback Background Keys:
 village_house, pond, pond_night, indoor_room, market, office, city
 
 Available Hand Props:
-none, money, fish, phone, book, file, box, bag, mic, cup, food, trophy
+none, money, fish, phone, book, file, box, bag, mic, cup, food, trophy, sword, lantern, umbrella, key, flower, letter
 
-Available Scene Effects (use thoughtfully when it matches the action!):
-none, fish_jump, money_rain, confetti, rain, hearts, stars
+Available Weather / Time Atmosphere:
+none, morning, sunny, sunset, night, rain, fog, snow
+
+Available Scene Effects:
+none, fish_jump, money_rain, confetti, rain, hearts, stars, birds, ghost_orbs, leaves
+
+Character Dynamic Customization (optional — omit or leave "" to use preset defaults, OR customize uniquely to fit the story!):
+- facial_hair: "", "none", "mustache_grey", "mustache_dark", "light_beard", "goatee", "full_beard_grey", "full_beard_dark"
+- hair_style: "", "parted", "bald_sides", "spiky", "curly", "messy", "ghomta", "long_braid", "ponytail", "bun", "twin_tails", "shoulder_bob", "neat", "swept"
+- headwear: "", "none", "police_cap", "chef_hat", "tupi", "gamcha_head", "gamcha_cap", "cap", "helmet", "crown", "turban", "thief_mask", "hijab"
+- glasses: true or false (omit if default)
+- scale: number 0.78 to 1.08 (omit if default)
+- custom_emoji: single creative emoji if the character holds something unique not in Hand Props (e.g. "🥭", "💍", "🔪", "🕯️", "🎸", "💉", "⚽"), else ""
 
 Return STRICT JSON ONLY:
 {{
@@ -374,6 +388,7 @@ Return STRICT JSON ONLY:
       "bg_key": "village_pond_day",
       "bg_type": "pond",
       "bg_prompt": "2D flat vector cartoon background illustration of a sunny Bangladeshi village pond with green trees and coconut tree, clean bold dark outlines, bright colors, NO people, NO characters, NO text",
+      "weather": "morning",
       "effect": "fish_jump",
       "speaker_name": "বাবা",
       "speaker_role": "সজীবের বাবা",
@@ -389,7 +404,10 @@ Return STRICT JSON ONLY:
           "pose": "idle",
           "motion": "walk",
           "prop": "none",
+          "custom_emoji": "",
           "shirt_color": "",
+          "facial_hair": "",
+          "headwear": "",
           "is_speaker": false
         }},
         {{
@@ -399,7 +417,10 @@ Return STRICT JSON ONLY:
           "pose": "pointing",
           "motion": "shake",
           "prop": "none",
+          "custom_emoji": "",
           "shirt_color": "",
+          "facial_hair": "mustache_grey",
+          "glasses": true,
           "is_speaker": true
         }}
       ],
@@ -413,12 +434,12 @@ STRICT CARTOON RULES:
 1. Scene count: 10 to 26 scenes (keep every 'dialogue' concise 10-22 words so pacing is crisp!).
 2. 'mood' MUST be one of: "happy", "sad", "emotional", "suspense", "funny".
 3. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
-4. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). Keep each character's 'id' and 'shirt_color' consistent across ALL scenes!
-5. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
-6. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
-7. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
-8. 'effect': use "fish_jump" for pond/fishing scenes, "money_rain" for profit/money scenes, "confetti" for victory/happy endings, "rain" for sad/stormy/rain scenes, "hearts" for family love, "stars" for night scenes, otherwise "none".
-9. Reuse the SAME 'bg_key' whenever multiple scenes happen in the same place!
+4. When the narrator speaks, set 'speaker_name' to "কথক" (NEVER write "ন্যারেটর").
+5. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). Keep each character's 'id' and customized look (shirt_color, facial_hair, glasses, headwear) consistent across ALL scenes!
+6. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
+7. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
+8. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
+9. Use descriptive reusable English 'bg_key' names (e.g. "village_pond_day", "rural_market", "night_forest", "royal_court", "bedroom_night", "village_road") so backgrounds can be saved and reused!
 10. 'bg_prompt' MUST always be in English: "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
 11. For profit/loss or rule lists, use "mode": "ledger", "ledger_title", and 3-5 "ledger_rows": [{{"label": "...", "value": "...", "total": false/true}}]."""
 
@@ -443,23 +464,70 @@ def validate_and_fit_portrait(src_path: Path, dst_path: Path) -> bool:
         return False
 
 
+def save_bg_to_github_library(safe_key: str, jpg_bytes: bytes) -> None:
+    gh_token = os.environ.get("GH_TOKEN", "").strip()
+    gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if not gh_token or not gh_repo or not jpg_bytes:
+        return
+
+    api_url = f"https://api.github.com/repos/{gh_repo}/contents/bg_library/{safe_key}.jpg"
+    gh_headers = {
+        "Authorization": f"Bearer {gh_token}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        check = requests.get(api_url, headers=gh_headers, timeout=10)
+        if check.ok:
+            return
+        b64_content = base64.b64encode(jpg_bytes).decode("ascii")
+        res = requests.put(
+            api_url,
+            headers=gh_headers,
+            json={
+                "message": f"Auto-save 2D cartoon background: {safe_key}.jpg",
+                "content": b64_content
+            },
+            timeout=20
+        )
+        if res.ok:
+            print(f"Auto-saved background to bg_library/{safe_key}.jpg")
+        else:
+            print(f"bg_library save notice ({safe_key}): HTTP {res.status_code}")
+    except Exception as e:
+        print(f"bg_library upload notice ({safe_key}): {e}")
+
+
 def get_cartoon_bg_data_uri(
     bg_key: str,
     bg_prompt: str,
     bg_cache: dict[str, str],
     seed_base: int
 ) -> str:
-    key = (bg_key or "default").strip().lower()
-    if key in bg_cache:
-        return bg_cache[key]
+    raw_key = (bg_key or "default").strip().lower()
+    safe_key = re.sub(r"[^a-z0-9_-]+", "_", raw_key).strip("_")[:48] or "scene_bg"
 
+    if safe_key in bg_cache:
+        return bg_cache[safe_key]
+
+    # ১. আগে রিপোর bg_library/ ফোল্ডারে সেভ করা আছে কি না চেক করা
+    local_lib_file = BG_LIBRARY_DIR / f"{safe_key}.jpg"
+    if local_lib_file.exists() and local_lib_file.stat().st_size > 10000:
+        b64 = base64.b64encode(local_lib_file.read_bytes()).decode("ascii")
+        uri = f"data:image/jpeg;base64,{b64}"
+        bg_cache[safe_key] = uri
+        print(f"Loaded instant background from bg_library/{safe_key}.jpg")
+        return uri
+
+    # ২. না থাকলে নতুন AI 2D ব্যাকগ্রাউন্ড বানানো এবং bg_library/-এ অটো সেভ করা
     prompt = (
         f"{bg_prompt}, 2D flat vector cartoon background art, clean bold outlines, "
         "empty scenery, no people, no characters, no text, no watermark"
     )
     clean_prompt = re.sub(r"\s+", " ", prompt).strip()[:360]
-    tmp_path = WORK_DIR / f"bg_raw_{len(bg_cache)}.img"
-    dst_path = WORK_DIR / f"bg_fit_{len(bg_cache)}.jpg"
+    tmp_path = WORK_DIR / f"bg_raw_{safe_key}_{len(bg_cache)}.img"
+    dst_path = WORK_DIR / f"bg_fit_{safe_key}_{len(bg_cache)}.jpg"
 
     for attempt, model_param in enumerate(("&model=flux", "")):
         try:
@@ -472,16 +540,18 @@ def get_cartoon_bg_data_uri(
             if r.ok and len(r.content) > 15000 and ("image" in ctype or not ctype):
                 tmp_path.write_bytes(r.content)
                 if validate_and_fit_portrait(tmp_path, dst_path):
-                    b64 = base64.b64encode(dst_path.read_bytes()).decode("ascii")
+                    jpg_bytes = dst_path.read_bytes()
+                    b64 = base64.b64encode(jpg_bytes).decode("ascii")
                     uri = f"data:image/jpeg;base64,{b64}"
-                    bg_cache[key] = uri
-                    print(f"Generated AI 2D cartoon background for '{key}'")
+                    bg_cache[safe_key] = uri
+                    print(f"Generated AI 2D cartoon background for '{safe_key}'")
+                    save_bg_to_github_library(safe_key, jpg_bytes)
                     return uri
         except Exception as e:
-            print(f"Cartoon AI bg notice ({key}): {e}")
+            print(f"Cartoon AI bg notice ({safe_key}): {e}")
             time.sleep(1.5)
 
-    bg_cache[key] = ""
+    bg_cache[safe_key] = ""
     return ""
 
 
@@ -711,8 +781,15 @@ def render_cartoon_scene_clip(
     return captured_preview
 
 
+def normalize_speaker_label(name: str) -> str:
+    clean = (name or "").strip()
+    if clean.lower() in ("narrator", "ন্যারেটর", "ন্যারেটরঃ"):
+        return "কথক"
+    return clean
+
+
 def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -> None:
-    print("Running 2D Cartoon Animation Studio (18fps Turbo)...")
+    print("Running 2D Cartoon Animation Studio (40 Chars + Auto BG Library + Weather)...")
     channel_name = (os.environ.get("CHANNEL_NAME") or "Maya Story BD").strip()
     is_part_1, part_num = detect_part_mode(raw_input)
 
@@ -725,6 +802,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             scenes.append({
                 "mode": "outro",
                 "bg_type": "city",
+                "weather": "night",
                 "effect": "stars",
                 "speaker_name": channel_name,
                 "speaker_role": "পর্ব ১ সমাপ্ত",
@@ -739,6 +817,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             scenes.append({
                 "mode": "outro",
                 "bg_type": "village_house",
+                "weather": "morning",
                 "effect": "confetti",
                 "speaker_name": channel_name,
                 "speaker_role": "ধন্যবাদ",
@@ -797,10 +876,19 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
         raw_chars = sc.get("characters") or []
         norm_chars = []
         for c_i, c in enumerate(raw_chars[:2]):
-            cid = c.get("id", "boy")
+            cid = str(c.get("id") or "boy").strip().lower()
             if cid not in CARTOON_CHAR_IDS:
                 cid = "boy"
             pos = c.get("position") or ("center" if len(raw_chars) == 1 else ("left" if c_i == 0 else "right"))
+
+            raw_scale = c.get("scale")
+            clean_scale = None
+            if isinstance(raw_scale, (int, float)) and 0.65 <= float(raw_scale) <= 1.25:
+                clean_scale = float(raw_scale)
+
+            raw_glasses = c.get("glasses")
+            clean_glasses = raw_glasses if isinstance(raw_glasses, bool) else None
+
             norm_chars.append({
                 "id": cid,
                 "position": pos,
@@ -808,7 +896,16 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
                 "pose": c.get("pose", "idle"),
                 "motion": c.get("motion", "walk"),
                 "prop": c.get("prop", "none"),
-                "shirtColor": c.get("shirt_color", ""),
+                "customEmoji": str(c.get("custom_emoji") or "").strip()[:4],
+                "shirtColor": str(c.get("shirt_color") or "").strip(),
+                "pantsColor": str(c.get("pants_color") or "").strip(),
+                "skin": str(c.get("skin") or "").strip(),
+                "hairColor": str(c.get("hair_color") or "").strip(),
+                "hairStyle": str(c.get("hair_style") or "").strip(),
+                "facialHair": str(c.get("facial_hair") or "").strip(),
+                "headwear": str(c.get("headwear") or "").strip(),
+                "glasses": clean_glasses,
+                "scale": clean_scale,
                 "isSpeaker": bool(c.get("is_speaker", False))
             })
 
@@ -817,8 +914,9 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             "channelName": channel_name,
             "bgImageUri": bg_uri,
             "bgType": sc.get("bg_type", "village_house"),
+            "weather": sc.get("weather", "none"),
             "effect": sc.get("effect", "none"),
-            "speakerName": sc.get("speaker_name", ""),
+            "speakerName": normalize_speaker_label(sc.get("speaker_name", "")),
             "speakerRole": sc.get("speaker_role", ""),
             "popupText": sc.get("popup_text", ""),
             "popupStyle": sc.get("popup_style", ""),
