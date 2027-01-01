@@ -24,8 +24,32 @@ CUSTOM_CLIPS_DIR = Path("custom_clips")
 TEMPLATE_PATH = Path("templates/card_template.html")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/2.0 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/2.5 (https://github.com; educational-bot)"
 }
+
+WEB_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9,bn;q=0.8"
+}
+
+WATERMARK_DOMAINS = (
+    "shutterstock.com",
+    "istockphoto.com",
+    "gettyimages.com",
+    "alamy.com",
+    "depositphotos.com",
+    "123rf.com",
+    "dreamstime.com",
+    "vecteezy.com",
+    "stock.adobe.com",
+    "freepik.com",
+    "fbsbx.com",
+    "lookaside."
+)
 
 
 def run_cmd(cmd: list[str]) -> str:
@@ -64,36 +88,55 @@ def pcm_to_mp3(pcm_bytes: bytes, sample_rate: int, tmp_wav: Path, out_mp3: Path)
 
 def generate_script(topic: str, api_key: str, media_mode: str) -> dict:
     client = genai.Client(api_key=api_key)
-    prompt = f"""You are a viral Bengali Reels & Shorts producer named Maya (মায়া).
-Create a gripping, factual 5-scene Bengali short video script (total ~45-55 seconds) about:
+    prompt = f"""You are Maya (মায়া), a super-smart Bengali Shorts & Storytelling Video Director.
+Create a gripping, cohesive Bengali video script strictly focused on this exact topic:
 TOPIC: {topic}
 MEDIA MODE: {media_mode}
 
-Return STRICT JSON ONLY in this exact schema (no markdown commentary outside JSON):
+First decide the best 'content_type':
+- "story": fictional, emotional, moral, village/family/life story, or multi-part tale
+- "tutorial": how-to, YouTube/app/tech tips, step-by-step guide
+- "news": real news, facts, science, history, current affairs
+- "movie": movie review, trailer breakdown, or actor/film topic
+
+Also decide scene count smartly:
+- Use 5 or 6 scenes for quick tips/news/facts (~50s).
+- Use 8 to 10 scenes if the topic is a rich story, detailed guide, or asks for a long video / Part 1 / Part 2 (লম্বা গল্প, পার্ট ১, পর্ব ২).
+
+Return STRICT JSON ONLY (no markdown outside JSON):
 {{
-  "category_badge": "আজকের খবর",
+  "content_type": "story",
+  "category_badge": "হৃদয়ছোঁয়া গল্প",
   "movie_title_en": "",
   "scenes": [
     {{
-      "step_label": "মূল তথ্য • ১/৫",
+      "step_label": "দৃশ্য • ১/৬",
       "headline": "সংক্ষিপ্ত আকর্ষণীয় শিরোনাম (৩-৫ শব্দ)",
-      "card_detail": "১ লাইনের সহজ ব্যাখ্যা",
-      "stat_number": "৬৩টি",
-      "stat_label": "ছোট লেবেল",
-      "narration": "স্বাভাবিক কথ্য বাংলায় ১-২টি ছোট বাক্য যা পড়ে শোনানো হবে। সংখ্যাগুলো কথায় লিখুন যেমন তেষট্টিটি বা আড়াই হাজার।",
-      "image_query": "specific English search query for real photo or video clip",
-      "ai_image_prompt": "photorealistic editorial scene description in English if no real photo/video exists"
+      "card_detail": "এই দৃশ্যের মূল ভাব বা সংক্ষিপ্ত ১ লাইন",
+      "stat_number": "পর্ব ১",
+      "stat_label": "শুরু",
+      "narration": "স্বাভাবিক কথ্য বাংলায় ১-২টি স্পষ্ট বাক্য যা পড়ে শোনানো হবে। সংখ্যাগুলো কথায় লিখুন যেমন দশ, একশ, হাজার।",
+      "visual_type": "ai_scene",
+      "image_query": "specific concrete English search query for real photo (e.g. YouTube creator studio desk camera lighting)",
+      "ai_image_prompt": "ultra-detailed photorealistic cinematic scene in English matching the exact narration (mention setting, Bangladeshi/South Asian look if local story, lighting, camera angle, NO text)"
     }}
   ]
 }}
 
-Rules:
-1. Exactly 5 scenes.
-2. If the topic is a movie review/update, put the exact English movie title in 'movie_title_en' (e.g. "Avengers: Doomsday") and set 'category_badge' to "মুভি রিভিউ". Otherwise leave 'movie_title_en' empty and set 'category_badge' to 2 Bengali words (like আজকের খবর, অজানা রহস্য, বা টেক আপডেট).
-3. 'stat_number' MUST use short Bengali digits/symbols (e.g. ৬৩টি, ২৫০০+, ৯০%, ১ম, ২০২৬) — NEVER spell numbers as words in stat_number.
-4. 'narration' MUST be clear, natural Bangladeshi Bengali, 12-20 words per scene, with numbers written in Bengali words for smooth voiceover.
-5. 'image_query' MUST be concrete English nouns/keywords so stock video/photo search finds great matches!
-6. 'headline' MUST be punchy and short (max 6 words)."""
+CRITICAL RULES:
+1. Every single scene MUST strictly match the TOPIC and flow smoothly from scene 1 to the end.
+2. 'visual_type' per scene MUST be chosen carefully:
+   - Use "web_photo" when real-world photos exist (YouTube, smartphones, apps, cars, space, science, landmarks, real tech, news events, products).
+   - Use "wiki_entity" ONLY for a specific famous historical person, country landmark, or monument.
+   - Use "ai_scene" for emotional/fictional stories, village life, family bonding, historical dramatization, or scenes where web search gives unrelated stock photos.
+   - If MEDIA MODE is "photo", prefer "web_photo" whenever real photos make sense.
+3. For 'content_type' == "story":
+   - Do NOT invent fake numbers/percentages in 'stat_number'. Use short 1-2 word Bengali mood/part labels like "পর্ব ১", "শৈশব", "স্মৃতি", "মোড়", "শেষ কথা".
+4. For 'content_type' in ("news", "tutorial"):
+   - 'stat_number' should be short Bengali digits/symbols or step numbers (e.g. "ধাপ ১", "২০২৬", "১০০%", "৫টি").
+5. If topic is about a movie/series, put exact English title in 'movie_title_en' and set 'category_badge' to "মুভি আপডেট". Otherwise leave 'movie_title_en' empty and set 'category_badge' to 2 natural Bengali words.
+6. 'image_query' MUST be specific English keywords (4-7 words) that actually match the scene — NEVER generic single words like "brother" or "village".
+7. 'narration' MUST be natural Bangladeshi Bengali, 12-22 words per scene, numbers spelled in Bengali words."""
 
     candidates = [
         "gemini-3.5-flash-lite",
@@ -144,6 +187,7 @@ Rules:
     scenes = data.get("scenes", [])
     if not scenes:
         raise ValueError("No scenes returned by Gemini.")
+    data["scenes"] = scenes[:10]
     return data
 
 
@@ -160,15 +204,130 @@ def validate_and_fit_image(src_path: Path, dst_path: Path) -> bool:
         return False
 
 
+def is_clean_image_url(url: str, used_urls: set[str]) -> bool:
+    if not url or not url.startswith("http"):
+        return False
+    if url in used_urls:
+        return False
+    low = url.lower()
+    if any(dom in low for dom in WATERMARK_DOMAINS):
+        return False
+    if any(bad in low for bad in (".svg", ".gif", "favicon", "sprite", "1x1", "pixel.")):
+        return False
+    return True
+
+
+def try_playwright_image_capture(img_url: str, tmp_path: Path, dst_path: Path) -> bool:
+    """If a site blocks direct download (403), open the image in headless Chromium and screenshot it."""
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=["--no-sandbox"])
+            page = browser.new_page(viewport={"width": 1280, "height": 860})
+            page.goto(img_url, wait_until="load", timeout=15000)
+            img_el = page.locator("img").first
+            if img_el.count() > 0:
+                img_el.screenshot(path=str(tmp_path))
+            else:
+                page.screenshot(path=str(tmp_path))
+            browser.close()
+        return validate_and_fit_image(tmp_path, dst_path)
+    except Exception as e:
+        print(f"Playwright image capture notice ({img_url[:60]}): {e}")
+        return False
+
+
+def download_web_candidate(
+    img_url: str,
+    referer: str,
+    tmp_path: Path,
+    dst_path: Path
+) -> bool:
+    try:
+        headers = {**WEB_HEADERS, "Referer": referer}
+        r = requests.get(img_url, headers=headers, timeout=18)
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        if r.ok and len(r.content) > 8000 and ("image" in ctype or not ctype):
+            tmp_path.write_bytes(r.content)
+            if validate_and_fit_image(tmp_path, dst_path):
+                return True
+        elif r.status_code in (401, 403, 406):
+            return try_playwright_image_capture(img_url, tmp_path, dst_path)
+    except Exception:
+        pass
+    return False
+
+
+def try_bing_web_image(
+    query: str,
+    tmp_path: Path,
+    dst_path: Path,
+    used_urls: set[str]
+) -> str | None:
+    try:
+        r = requests.get(
+            "https://www.bing.com/images/search",
+            params={"q": query, "form": "HDRSC2", "first": "1", "qft": "+filterui:photo-photo"},
+            headers=WEB_HEADERS,
+            timeout=15
+        )
+        if not r.ok:
+            return None
+        unescaped = html.unescape(r.text)
+        urls = re.findall(r'"murl"\s*:\s*"(https?://[^"]+)"', unescaped)
+        for img_url in urls[:15]:
+            if not is_clean_image_url(img_url, used_urls):
+                continue
+            if download_web_candidate(img_url, "https://www.bing.com/", tmp_path, dst_path):
+                used_urls.add(img_url)
+                return "Web Search"
+    except Exception as e:
+        print(f"Bing image search notice ({query}): {e}")
+    return None
+
+
+def try_ddg_web_image(
+    query: str,
+    tmp_path: Path,
+    dst_path: Path,
+    used_urls: set[str]
+) -> str | None:
+    try:
+        sess = requests.Session()
+        sess.headers.update(WEB_HEADERS)
+        init = sess.get("https://duckduckgo.com/", params={"q": query}, timeout=15)
+        m = re.search(r"vqd=([\d-]+)", init.text) or re.search(r"vqd=['\"]([^'\"]+)['\"]", init.text)
+        if not m:
+            return None
+        vqd = m.group(1)
+        res = sess.get(
+            "https://duckduckgo.com/i.js",
+            params={"l": "us-en", "o": "json", "q": query, "vqd": vqd, "f": ",,,", "p": "1"},
+            headers={"Referer": "https://duckduckgo.com/"},
+            timeout=15
+        )
+        if not res.ok:
+            return None
+        items = res.json().get("results", [])
+        for item in items[:15]:
+            img_url = item.get("image", "")
+            if not is_clean_image_url(img_url, used_urls):
+                continue
+            if download_web_candidate(img_url, "https://duckduckgo.com/", tmp_path, dst_path):
+                used_urls.add(img_url)
+                return "Web Search"
+    except Exception as e:
+        print(f"DuckDuckGo image search notice ({query}): {e}")
+    return None
+
+
 def get_custom_uploaded_clips() -> list[Path]:
     if not CUSTOM_CLIPS_DIR.exists():
         return []
     exts = {".mp4", ".mov", ".webm", ".mkv"}
-    clips = [
+    return [
         p for p in sorted(CUSTOM_CLIPS_DIR.iterdir())
         if p.is_file() and p.suffix.lower() in exts
     ]
-    return clips
 
 
 def try_pexels_video(query: str, idx: int, dst_mp4: Path) -> str | None:
@@ -242,75 +401,40 @@ def try_tmdb_movie_photos(movie_title: str, idx: int, tmp_path: Path, dst_path: 
     return None
 
 
-def try_wikimedia_photo(query: str, tmp_path: Path, dst_path: Path) -> str | None:
+def try_wikipedia_exact_entity(query: str, tmp_path: Path, dst_path: Path, used_urls: set[str]) -> str | None:
     bad_words = ("map", "logo", "icon", "flag", "diagram", ".svg", "coat_of_arms")
-
     try:
-        url = "https://commons.wikimedia.org/w/api.php"
-        params = {
-            "action": "query",
-            "generator": "search",
-            "gsrnamespace": "6",
-            "gsrsearch": query,
-            "gsrlimit": "6",
-            "prop": "imageinfo",
-            "iiprop": "url|mime|size",
-            "iiurlwidth": "1280",
-            "format": "json"
-        }
-        r = requests.get(url, params=params, headers=HEADERS, timeout=15)
-        pages = r.json().get("query", {}).get("pages", {})
-        for page in pages.values():
-            title = page.get("title", "").lower()
-            if any(w in title for w in bad_words):
-                continue
-            infos = page.get("imageinfo", [])
-            if not infos:
-                continue
-            info = infos[0]
-            mime = info.get("mime", "")
-            if mime not in ("image/jpeg", "image/png", "image/webp"):
-                continue
-            img_url = info.get("thumburl") or info.get("url")
-            if not img_url:
-                continue
-            img_resp = requests.get(img_url, headers=HEADERS, timeout=20)
-            if img_resp.ok:
-                tmp_path.write_bytes(img_resp.content)
-                if validate_and_fit_image(tmp_path, dst_path):
-                    return "Wikimedia"
-    except Exception as e:
-        print(f"Wikimedia search error ({query}): {e}")
-
-    try:
-        url = "https://en.wikipedia.org/w/api.php"
-        params = {
-            "action": "query",
-            "generator": "search",
-            "gsrsearch": query,
-            "gsrlimit": "5",
-            "prop": "pageimages",
-            "pithumbsize": "1280",
-            "format": "json"
-        }
-        r = requests.get(url, params=params, headers=HEADERS, timeout=15)
+        r = requests.get(
+            "https://en.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "generator": "search",
+                "gsrsearch": query,
+                "gsrlimit": "3",
+                "prop": "pageimages",
+                "pithumbsize": "1280",
+                "format": "json"
+            },
+            headers=HEADERS,
+            timeout=15
+        )
         pages = r.json().get("query", {}).get("pages", {})
         for page in pages.values():
             thumb = page.get("thumbnail", {}).get("source")
-            if not thumb or any(w in thumb.lower() for w in bad_words):
+            if not thumb or thumb in used_urls or any(w in thumb.lower() for w in bad_words):
                 continue
             img_resp = requests.get(thumb, headers=HEADERS, timeout=20)
             if img_resp.ok:
                 tmp_path.write_bytes(img_resp.content)
                 if validate_and_fit_image(tmp_path, dst_path):
+                    used_urls.add(thumb)
                     return "Wikipedia"
     except Exception as e:
-        print(f"Wikipedia image error ({query}): {e}")
-
+        print(f"Wikipedia entity notice ({query}): {e}")
     return None
 
 
-def try_pexels_photo(query: str, tmp_path: Path, dst_path: Path) -> str | None:
+def try_pexels_photo(query: str, tmp_path: Path, dst_path: Path, used_urls: set[str]) -> str | None:
     pexels_key = os.environ.get("PEXELS_API_KEY", "").strip()
     if not pexels_key:
         return None
@@ -318,39 +442,52 @@ def try_pexels_photo(query: str, tmp_path: Path, dst_path: Path) -> str | None:
         r = requests.get(
             "https://api.pexels.com/v1/search",
             headers={"Authorization": pexels_key, **HEADERS},
-            params={"query": query, "per_page": 4, "orientation": "landscape"},
+            params={"query": query, "per_page": 6, "orientation": "landscape"},
             timeout=15
         )
         photos = r.json().get("photos", [])
         for p in photos:
             img_url = p.get("src", {}).get("large2x") or p.get("src", {}).get("large")
-            if not img_url:
+            if not img_url or img_url in used_urls:
                 continue
             img_resp = requests.get(img_url, headers=HEADERS, timeout=20)
             if img_resp.ok:
                 tmp_path.write_bytes(img_resp.content)
                 if validate_and_fit_image(tmp_path, dst_path):
+                    used_urls.add(img_url)
                     return "Pexels"
     except Exception as e:
         print(f"Pexels search error: {e}")
     return None
 
 
-def generate_ai_fallback_image(prompt: str, seed: int, tmp_path: Path, dst_path: Path) -> str:
-    try:
-        encoded = urllib.parse.quote(prompt, safe="")
-        ai_url = (
-            f"https://image.pollinations.ai/prompt/{encoded}"
-            f"?width=1200&height=810&nologo=true&seed={seed}"
+def try_ai_scene_image(prompt: str, seed: int, tmp_path: Path, dst_path: Path) -> str | None:
+    clean_prompt = re.sub(r"\s+", " ", prompt).strip()[:360]
+    urls = [
+        (
+            f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt, safe='')}"
+            f"?width=1200&height=810&nologo=true&model=flux&seed={seed}"
+        ),
+        (
+            f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt, safe='')}"
+            f"?width=1200&height=810&nologo=true&seed={seed + 7}"
         )
-        r = requests.get(ai_url, headers=HEADERS, timeout=45)
-        if r.ok and len(r.content) > 5000:
-            tmp_path.write_bytes(r.content)
-            if validate_and_fit_image(tmp_path, dst_path):
-                return "AI ছবি"
-    except Exception as e:
-        print(f"AI image generation fallback notice: {e}")
+    ]
+    for ai_url in urls:
+        try:
+            r = requests.get(ai_url, headers=WEB_HEADERS, timeout=45)
+            ctype = (r.headers.get("Content-Type") or "").lower()
+            if r.ok and len(r.content) > 12000 and ("image" in ctype or not ctype):
+                tmp_path.write_bytes(r.content)
+                if validate_and_fit_image(tmp_path, dst_path):
+                    return "AI ছবি"
+        except Exception as e:
+            print(f"AI image notice: {e}")
+            time.sleep(2)
+    return None
 
+
+def render_studio_placeholder(dst_path: Path) -> str:
     img = Image.new("RGB", (1200, 810), (7, 26, 36))
     draw = ImageDraw.Draw(img)
     for x in range(0, 1200, 60):
@@ -366,13 +503,17 @@ def fetch_scene_media(
     scene: dict,
     idx: int,
     media_mode: str,
+    content_type: str,
     movie_title_en: str,
-    custom_clips: list[Path]
+    custom_clips: list[Path],
+    used_urls: set[str]
 ) -> tuple[Path, str, str]:
     tmp_path = WORK_DIR / f"raw_{idx}.img"
     dst_photo = WORK_DIR / f"photo_{idx}.jpg"
     dst_video = WORK_DIR / f"vid_{idx}.mp4"
-    query = scene.get("image_query", "") or scene.get("headline", "technology")
+    query = (scene.get("image_query") or scene.get("headline") or "technology").strip()
+    visual_type = (scene.get("visual_type") or "web_photo").strip().lower()
+    ai_prompt = (scene.get("ai_image_prompt") or f"Photorealistic editorial photo of {query}").strip()
 
     if custom_clips and media_mode in ("custom", "movie", "auto", "video"):
         picked_clip = custom_clips[idx % len(custom_clips)]
@@ -387,21 +528,39 @@ def fetch_scene_media(
         src = try_tmdb_movie_photos(movie_title_en, idx, tmp_path, dst_photo)
         if src:
             return dst_photo, "real_photo", src
-        src = try_wikimedia_photo(f"{movie_title_en} film", tmp_path, dst_photo)
+        src = try_bing_web_image(f"{movie_title_en} movie scene", tmp_path, dst_photo, used_urls)
         if src:
             return dst_photo, "real_photo", src
 
-    src = try_wikimedia_photo(query, tmp_path, dst_photo)
+    # গল্প/আবেগি দৃশ্য হলে আগে কাস্টম AI ইমেজ, ব্যর্থ হলে ওয়েব সার্চ
+    if (content_type == "story" or visual_type == "ai_scene") and media_mode != "photo":
+        src = try_ai_scene_image(ai_prompt, 100 + idx * 19, tmp_path, dst_photo)
+        if src:
+            return dst_photo, "ai_photo", src
+
+    # বাস্তব জিনিস, ইউটিউব, টেক, খবর বা ওয়েব ফটো হলে আগে ফ্রি ওয়েব সার্চ (Bing -> DuckDuckGo)
+    src = try_bing_web_image(query, tmp_path, dst_photo, used_urls)
     if src:
         return dst_photo, "real_photo", src
 
-    src = try_pexels_photo(query, tmp_path, dst_photo)
+    src = try_ddg_web_image(query, tmp_path, dst_photo, used_urls)
     if src:
         return dst_photo, "real_photo", src
 
-    ai_prompt = scene.get("ai_image_prompt") or f"Photorealistic editorial photo of {query}"
-    src = generate_ai_fallback_image(ai_prompt, 100 + idx * 17, tmp_path, dst_photo)
-    return dst_photo, "ai_photo", src
+    if visual_type == "wiki_entity":
+        src = try_wikipedia_exact_entity(query, tmp_path, dst_photo, used_urls)
+        if src:
+            return dst_photo, "real_photo", src
+
+    src = try_pexels_photo(query, tmp_path, dst_photo, used_urls)
+    if src:
+        return dst_photo, "real_photo", src
+
+    src = try_ai_scene_image(ai_prompt, 300 + idx * 23, tmp_path, dst_photo)
+    if src:
+        return dst_photo, "ai_photo", src
+
+    return dst_photo, "ai_photo", render_studio_placeholder(dst_photo)
 
 
 def try_gemini_tts_voice(text: str, api_key: str, tmp_wav: Path, out_mp3: Path) -> bool:
@@ -457,7 +616,7 @@ async def try_gemini_live_aoede(text: str, api_key: str, tmp_wav: Path, out_mp3:
                     parts=[
                         types.Part(
                             text=(
-                                "You are Maya (মায়া), a warm, expressive Bangladeshi Bengali news narrator. "
+                                "You are Maya (মায়া), a warm, expressive Bangladeshi Bengali narrator. "
                                 "Read ONLY the exact Bengali text sent by the user word-for-word, clearly and naturally. "
                                 "Do NOT add any greeting, intro, or extra words."
                             )
@@ -537,7 +696,7 @@ def render_overlay_png(page, template_html: str, scene: dict, idx: int, total: i
                        category_badge: str, badge_type: str, source_name: str, out_png: Path) -> None:
     progress_pct = round(((idx + 1) / total) * 100)
     if badge_type == "ai_photo":
-        badge_text = "⚠️ সতর্কতা: প্রতীকী ছবি (AI)"
+        badge_text = "🎨 AI দৃশ্য"
         badge_color = "#fcd34d"
         badge_border = "rgba(251, 191, 36, 0.7)"
     elif badge_type == "custom_video":
@@ -549,7 +708,7 @@ def render_overlay_png(page, template_html: str, scene: dict, idx: int, total: i
         badge_color = "#67e8f9"
         badge_border = "rgba(34, 211, 238, 0.7)"
     else:
-        badge_text = "📷 আসল ফটো"
+        badge_text = "📷 আসল ছবি"
         badge_color = "#6ee7b7"
         badge_border = "rgba(16, 185, 129, 0.7)"
 
@@ -600,7 +759,7 @@ def render_scene_clip(media_path: Path, is_video_clip: bool, idx: int,
     else:
         media_inputs = ["-i", str(media_path)]
         bg_filter = (
-            f"[0:v]scale=1984:1340,"
+            f"[0:v]scale=1984:1340:force_original_aspect_ratio=increase,crop=1984:1340,"
             f"zoompan=z='min(zoom+0.0009,1.16)':d={frames}:"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=992x670:fps=30,format=rgba[bg];"
         )
@@ -637,7 +796,7 @@ def render_scene_clip(media_path: Path, is_video_clip: bool, idx: int,
 
 def main() -> None:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    topic = os.environ.get("VIDEO_TOPIC", "").strip()
+    topic = (os.environ.get("VIDEO_TOPIC") or os.environ.get("TOPIC") or "").strip()
     media_mode = (os.environ.get("MEDIA_MODE", "auto") or "auto").strip().lower()
     if media_mode not in ("auto", "photo", "video", "movie", "custom"):
         media_mode = "auto"
@@ -655,15 +814,17 @@ def main() -> None:
 
     script = generate_script(topic, api_key, media_mode)
     scenes = script["scenes"]
+    content_type = (script.get("content_type") or "news").strip().lower()
     category_badge = script.get("category_badge", "আজকের খবর")
     movie_title_en = script.get("movie_title_en", "")
     template_html = TEMPLATE_PATH.read_text(encoding="utf-8")
 
+    used_urls: set[str] = set()
     scene_assets = []
     for idx, sc in enumerate(scenes):
         print(f"Preparing scene {idx + 1}/{len(scenes)}: {sc.get('headline')}")
         media_path, badge_type, src_name = fetch_scene_media(
-            sc, idx, media_mode, movie_title_en, custom_clips
+            sc, idx, media_mode, content_type, movie_title_en, custom_clips, used_urls
         )
         is_video_clip = badge_type in ("custom_video", "stock_video")
         audio_path = WORK_DIR / f"audio_{idx}.mp3"
