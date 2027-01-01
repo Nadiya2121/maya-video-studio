@@ -465,6 +465,9 @@
         } else if (w === "morning") {
           tint.style.background = "linear-gradient(180deg, rgba(253,224,71,0.18), transparent 60%)";
           tint.style.display = "block";
+        } else if (w === "winter_morning") {
+          tint.style.background = "linear-gradient(180deg, rgba(226,232,240,0.34), rgba(253,224,71,0.12) 55%, rgba(203,213,225,0.28))";
+          tint.style.display = "block";
         } else if (w === "fog") {
           tint.style.background = "rgba(203, 213, 225, 0.28)";
           tint.style.display = "block";
@@ -475,7 +478,7 @@
         let backSvg = "";
         let frontSvg = "";
 
-        if (w === "morning" || w === "sunny" || fx === "birds") {
+        if (w === "morning" || w === "sunny" || w === "winter_morning" || fx === "birds") {
           const c1 = ((sec * 34) % 1300) - 200;
           const c2 = ((sec * 22 + 520) % 1300) - 200;
           backSvg += `
@@ -484,7 +487,7 @@
               <ellipse cx="${(c1 + 55).toFixed(0)}" cy="260" rx="75" ry="34"/>
               <ellipse cx="${c2.toFixed(0)}" cy="380" rx="95" ry="32"/>
             </g>`;
-          if (w === "morning" || fx === "birds") {
+          if (w === "morning" || w === "winter_morning" || fx === "birds") {
             for (let b = 0; b < 3; b++) {
               const bx = ((sec * (110 + b * 25) + b * 280) % 1200) - 80;
               const by = 220 + b * 48 + Math.sin(sec * 5 + b) * 14;
@@ -494,10 +497,41 @@
           }
         }
 
-        if (w === "fog") {
-          for (let f = 0; f < 3; f++) {
-            const fxX = 200 + f * 300 + Math.sin(sec * 0.9 + f) * 110;
-            frontSvg += `<ellipse cx="${fxX.toFixed(0)}" cy="${1150 + f * 180}" rx="420" ry="85" fill="rgba(241,245,249,0.28)"/>`;
+        if (w === "fog" || w === "winter_morning") {
+          for (let f = 0; f < 4; f++) {
+            const fxX = 160 + f * 260 + Math.sin(sec * 0.85 + f) * 120;
+            const op = w === "winter_morning" ? 0.34 : 0.28;
+            frontSvg += `<ellipse cx="${fxX.toFixed(0)}" cy="${1080 + f * 175}" rx="440" ry="82" fill="rgba(241,245,249,${op})"/>`;
+          }
+        }
+
+        if (fx === "campfire") {
+          const fH = 68 + Math.sin(sec * 14) * 14;
+          const fW = 34 + Math.cos(sec * 11) * 5;
+          const innerH = 38 + Math.cos(sec * 17) * 9;
+          frontSvg += `
+            <g transform="translate(540, 1595)">
+              <ellipse cx="0" cy="24" rx="76" ry="18" fill="rgba(0,0,0,0.45)"/>
+              <ellipse cx="0" cy="-24" rx="95" ry="62" fill="rgba(249,115,22,0.22)"/>
+              <rect x="-54" y="6" width="108" height="18" rx="7" fill="#78350f" stroke="#1f1712" stroke-width="3" transform="rotate(-10)"/>
+              <rect x="-54" y="6" width="108" height="18" rx="7" fill="#92400e" stroke="#1f1712" stroke-width="3" transform="rotate(11)"/>
+              <path d="M-${fW.toFixed(1)},12 Q-${(fW * 0.6).toFixed(1)},-${(fH * 0.65).toFixed(1)} 0,-${fH.toFixed(1)} Q${(fW * 0.6).toFixed(1)},-${(fH * 0.65).toFixed(1)} ${fW.toFixed(1)},12 Z" fill="#f97316" stroke="#1f1712" stroke-width="3"/>
+              <path d="M-20,12 Q-10,-${(innerH * 0.65).toFixed(1)} 0,-${innerH.toFixed(1)} Q10,-${(innerH * 0.65).toFixed(1)} 20,12 Z" fill="#fde047"/>
+            </g>`;
+          for (let sp = 0; sp < 6; sp++) {
+            const spP = ((sec * 1.4 + sp * 0.45) % 1.4) / 1.4;
+            const spX = 540 + Math.sin(sec * 5 + sp * 2) * 38;
+            const spY = 1560 - spP * 190;
+            const spOp = Math.max(0, 1 - spP);
+            frontSvg += `<circle cx="${spX.toFixed(1)}" cy="${spY.toFixed(1)}" r="4.5" fill="#fef08a" opacity="${spOp.toFixed(2)}"/>`;
+          }
+        }
+
+        if (fx === "cold_wind") {
+          for (let cw = 0; cw < 4; cw++) {
+            const wx = ((sec * 420 + cw * 310) % 1350) - 250;
+            const wy = 480 + cw * 260 + Math.sin(sec * 4 + cw) * 18;
+            frontSvg += `<path d="M${wx.toFixed(0)},${wy.toFixed(0)} Q${(wx + 90).toFixed(0)},${(wy - 22).toFixed(0)} ${(wx + 180).toFixed(0)},${wy.toFixed(0)}" fill="none" stroke="rgba(224,242,254,0.55)" stroke-width="5" stroke-linecap="round"/>`;
           }
         }
 
@@ -667,6 +701,9 @@
               pose: c.pose || "waving",
               prop: c.prop || "none",
               customEmoji: c.customEmoji || "",
+              outfit: c.outfit || "",
+              bottomType: c.bottomType || "",
+              accessories: Array.isArray(c.accessories) ? c.accessories : undefined,
               shirtColor: c.shirtColor || "",
               flip: c.position === "right"
             });
@@ -683,6 +720,9 @@
               pose: c.pose || "idle",
               prop: c.prop || "none",
               customEmoji: c.customEmoji || "",
+              outfit: c.outfit || "",
+              bottomType: c.bottomType || "",
+              accessories: Array.isArray(c.accessories) ? c.accessories : undefined,
               shirtColor: c.shirtColor || "",
               pantsColor: c.pantsColor || "",
               skin: c.skin || "",
