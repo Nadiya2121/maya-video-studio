@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>Maya 2D Cartoon Stage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: "Noto Sans Bengali", "Noto Sans", sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #87ceeb;
+    }
+    #bg-layer {
+      position: absolute;
+      inset: -30px;
+      width: 1140px;
+      height: 1980px;
+      transform-origin: center center;
+    }
+    #bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    #bg-svg-wrap {
+      width: 100%;
+      height: 100%;
+    }
+    #vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.25) 0%,
+        rgba(0, 0, 0, 0.0) 22%,
+        rgba(0, 0, 0, 0.0) 68%,
+        rgba(0, 0, 0, 0.58) 100%
+      );
+      pointer-events: none;
+    }
+    #speaker-badge {
+      position: absolute;
+      top: 90px;
+      left: 52px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 3px solid #facc15;
+      border-radius: 18px;
+      padding: 14px 26px;
+      color: #ffffff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      display: none;
+      z-index: 20;
+    }
+    #speaker-name {
+      font-size: 34px;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1.2;
+    }
+    #speaker-role {
+      font-size: 24px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+    #popup-pill {
+      position: absolute;
+      top: 240px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 4px solid #ffffff;
+      border-radius: 999px;
+      padding: 18px 44px;
+      color: #ffffff;
+      font-size: 46px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 16px 35px rgba(0, 0, 0, 0.4);
+      z-index: 22;
+      display: none;
+    }
+    #popup-pill.highlight {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: #fef08a;
+    }
+    #popup-pill.money {
+      background: linear-gradient(135deg, #15803d, #166534);
+      border-color: #bbf7d0;
+    }
+    #characters-layer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 240px;
+      height: 920px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .char-slot {
+      position: absolute;
+      bottom: 0;
+      width: 560px;
+      height: 900px;
+      transform-origin: bottom center;
+    }
+    .char-slot svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #char-left {
+      left: 20px;
+    }
+    #char-right {
+      right: 20px;
+    }
+    #char-center {
+      left: 50%;
+      margin-left: -290px;
+      width: 580px;
+      height: 930px;
+    }
+    #ledger-card {
+      position: absolute;
+      top: 340px;
+      left: 90px;
+      right: 90px;
+      background: #fffdf5;
+      border: 6px solid #1f1712;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 25;
+    }
+    #ledger-header {
+      background: #b91c1c;
+      color: #ffffff;
+      font-size: 44px;
+      font-weight: 900;
+      text-align: center;
+      padding: 24px 20px;
+      border-bottom: 5px solid #1f1712;
+    }
+    #ledger-rows {
+      padding: 24px 34px;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 74px,
+        #cbd5e1 75px
+      );
+    }
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 38px;
+      font-weight: 800;
+      color: #1e293b;
+      height: 75px;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .ledger-row.total {
+      color: #15803d;
+      font-size: 44px;
+      font-weight: 900;
+      border-top: 4px solid #1f1712;
+      margin-top: 10px;
+      padding-top: 10px;
+      height: 90px;
+    }
+    #subtitle-wrap {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 118px;
+      text-align: center;
+      z-index: 30;
+    }
+    #subtitle-box {
+      display: inline-block;
+      background: rgba(10, 15, 28, 0.84);
+      border: 3px solid rgba(250, 204, 21, 0.75);
+      border-radius: 24px;
+      padding: 20px 34px;
+      color: #ffffff;
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.42;
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      max-width: 960px;
+    }
+    #scene-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 12px;
+      background: linear-gradient(90deg, #facc15, #22c55e);
+      z-index: 35;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="bg-layer">
+      <img id="bg-img" alt="scene background" />
+      <div id="bg-svg-wrap"></div>
+    </div>
+    <div id="vignette"></div>
+
+    <div id="speaker-badge">
+      <div id="speaker-name"></div>
+      <div id="speaker-role"></div>
+    </div>
+
+    <div id="popup-pill"></div>
+
+    <div id="characters-layer">
+      <div id="char-left" class="char-slot"></div>
+      <div id="char-right" class="char-slot"></div>
+      <div id="char-center" class="char-slot"></div>
+    </div>
+
+    <div id="ledger-card">
+      <div id="ledger-header">হিসাব</div>
+      <div id="ledger-rows"></div>
+    </div>
+
+    <div id="subtitle-wrap">
+      <div id="subtitle-box"></div>
+    </div>
+    <div id="scene-progress"></div>
+  </div>
+
+  <script src="cartoon_characters.js"></script>
+  <!-- INLINE_CHARACTERS_JS -->
+  <script>
+    (function () {
+      let currentScene = null;
+      const slots = {
+        left: document.getElementById("char-left"),
+        right: document.getElementById("char-right"),
+        center: document.getElementById("char-center")
+      };
+
+      function buildFallbackBgSVG(bgType) {
+        const t = (bgType || "village_house").toLowerCase();
+        if (t === "indoor_room" || t === "room") {
+          return `
+            <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+              <rect width="1080" height="1920" fill="#6b5b4d"/>
+              <rect x="0" y="1380" width="1080" height="540" fill="#4a3728" stroke="#1f1712" stroke-width="6"/>
+              <rect x="740" y="420" width="230" height="270" fill="#0f172a" stroke="#1f1712" stroke-width="8"/>
+              <circle cx="885" cy="510" r="34" fill="#fef08a"/>
+              <line x1="815" y1="420" x2="815" y2="690" stroke="#4a3728" stroke-width="8"/>
+              <line x1="895" y1="420" x2="895" y2="690" stroke="#4a3728" stroke-width="8"/>
+              <rect x="110" y="460" width="140" height="165" rx="10" fill="#ffffff" stroke="#1f1712" stroke-width="6"/>
+              <rect x="110" y="460" width="140" height="44" rx="6" fill="#dc2626" stroke="#1f1712" stroke-width="5"/>
+              <text x="180" y="590" text-anchor="middle" font-size="68" font-weight="900" fill="#1e293b">১২</text>
+            </svg>`;
+        }
+        if (t === "pond" || t === "pond_night") {
+          const isNight = t === "pond_night";
+          const sky = isNight ? "#0f172a" : "#7dd3fc";
+          const water = isNight ? "#1e3a5f" : "#2e6f68";
+          return `
+            <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+              <rect width="1080" height="900" fill="${sky}"/>
+              <circle cx="860" cy="240" r="78" fill="${isNight ? '#fef9c3' : '#fde047'}"/>
+              <ellipse cx="180" cy="680" rx="170" ry="130" fill="#15803d" stroke="#1f1712" stroke-width="6"/>
+              <ellipse cx="470" cy="660" rx="190" ry="145" fill="#16a34a" stroke="#1f1712" stroke-width="6"/>
+              <ellipse cx="830" cy="675" rx="195" ry="135" fill="#15803d" stroke="#1f1712" stroke-width="6"/>
+              <rect x="0" y="760" width="1080" height="580" fill="${water}" stroke="#1f1712" stroke-width="6"/>
+              <rect x="0" y="1340" width="1080" height="580" fill="#65a30d" stroke="#1f1712" stroke-width="6"/>
+            </svg>`;
+        }
+        if (t === "market" || t === "shop") {
+          return `
+            <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+              <rect width="1080" height="1920" fill="#92400e"/>
+              <rect x="0" y="0" width="1080" height="240" fill="#dc2626" stroke="#1f1712" stroke-width="6"/>
+              <rect x="0" y="1360" width="1080" height="560" fill="#78350f" stroke="#1f1712" stroke-width="6"/>
+              <rect x="190" y="340" width="700" height="130" rx="16" fill="#fef08a" stroke="#1f1712" stroke-width="6"/>
+            </svg>`;
+        }
+        if (t === "office" || t === "city") {
+          return `
+            <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+              <rect width="1080" height="1920" fill="#cbd5e1"/>
+              <rect x="90" y="360" width="380" height="440" fill="#bae6fd" stroke="#1f1712" stroke-width="6"/>
+              <rect x="610" y="360" width="380" height="440" fill="#bae6fd" stroke="#1f1712" stroke-width="6"/>
+              <rect x="0" y="1380" width="1080" height="540" fill="#64748b" stroke="#1f1712" stroke-width="6"/>
+            </svg>`;
+        }
+        return `
+          <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#fde68a"/>
+              </linearGradient>
+            </defs>
+            <rect width="1080" height="1280" fill="url(#vsky)"/>
+            <circle cx="880" cy="240" r="76" fill="#fef08a"/>
+            <ellipse cx="220" cy="820" rx="190" ry="130" fill="#16a34a" stroke="#1f1712" stroke-width="6"/>
+            <ellipse cx="860" cy="840" rx="200" ry="140" fill="#15803d" stroke="#1f1712" stroke-width="6"/>
+            <polygon points="180,820 540,620 900,820" fill="#94a3b8" stroke="#1f1712" stroke-width="6"/>
+            <rect x="230" y="820" width="620" height="520" fill="#b45309" stroke="#1f1712" stroke-width="6"/>
+            <rect x="460" y="960" width="160" height="380" fill="#0f766e" stroke="#1f1712" stroke-width="6"/>
+            <rect x="290" y="960" width="120" height="140" fill="#334155" stroke="#1f1712" stroke-width="6"/>
+            <rect x="0" y="1340" width="1080" height="580" fill="#b88a55" stroke="#1f1712" stroke-width="6"/>
+          </svg>`;
+      }
+
+      window.initScene = function (scene) {
+        currentScene = scene || {};
+        const bgImg = document.getElementById("bg-img");
+        const bgWrap = document.getElementById("bg-svg-wrap");
+
+        if (currentScene.bgImageUri) {
+          bgImg.src = currentScene.bgImageUri;
+          bgImg.style.display = "block";
+          bgWrap.innerHTML = "";
+        } else {
+          bgImg.style.display = "none";
+          bgWrap.innerHTML = buildFallbackBgSVG(currentScene.bgType);
+        }
+
+        const badge = document.getElementById("speaker-badge");
+        if (currentScene.speakerName) {
+          badge.style.display = "block";
+          document.getElementById("speaker-name").textContent = currentScene.speakerName;
+          document.getElementById("speaker-role").textContent = currentScene.speakerRole || "";
+        } else {
+          badge.style.display = "none";
+        }
+
+        const pill = document.getElementById("popup-pill");
+        if (currentScene.popupText) {
+          pill.style.display = "block";
+          pill.textContent = currentScene.popupText;
+          pill.className = currentScene.popupStyle || "";
+        } else {
+          pill.style.display = "none";
+        }
+
+        const subBox = document.getElementById("subtitle-box");
+        subBox.textContent = currentScene.subtitle || "";
+        subBox.style.display = currentScene.subtitle ? "inline-block" : "none";
+
+        Object.keys(slots).forEach((k) => {
+          slots[k].innerHTML = "";
+          slots[k].style.display = "none";
+        });
+
+        const ledgerCard = document.getElementById("ledger-card");
+        const charLayer = document.getElementById("characters-layer");
+
+        if (currentScene.mode === "ledger" && Array.isArray(currentScene.ledgerRows)) {
+          charLayer.style.display = "none";
+          ledgerCard.style.display = "block";
+          document.getElementById("ledger-header").textContent = currentScene.ledgerTitle || "হিসাব";
+          const rowsWrap = document.getElementById("ledger-rows");
+          rowsWrap.innerHTML = currentScene.ledgerRows.map((row) => `
+            <div class="ledger-row ${row.total ? "total" : ""}">
+              <span>${row.label || ""}</span>
+              <span>${row.value || ""}</span>
+            </div>`).join("");
+        } else {
+          ledgerCard.style.display = "none";
+          charLayer.style.display = "block";
+          const chars = currentScene.characters || [];
+          chars.forEach((c) => {
+            const pos = c.position || (chars.length === 1 ? "center" : "left");
+            const slotEl = slots[pos] || slots.center;
+            slotEl.style.display = "block";
+            slotEl.innerHTML = window.MayaCartoonChars.renderCharacterSVG(c.id || "boy", {
+              emotion: c.emotion || "neutral",
+              pose: c.pose || "idle",
+              prop: c.prop || "none",
+              shirtColor: c.shirtColor || "",
+              flip: pos === "right"
+            });
+          });
+        }
+
+        window.seekTime(0);
+      };
+
+      window.seekTime = function (sec) {
+        if (!currentScene) return;
+        const dur = Math.max(0.5, currentScene.duration || 4.0);
+        const progress = Math.max(0, Math.min(1, sec / dur));
+
+        const bgLayer = document.getElementById("bg-layer");
+        const scale = 1.0 + progress * 0.055;
+        bgLayer.style.transform = `scale(${scale.toFixed(4)})`;
+
+        const pill = document.getElementById("popup-pill");
+        if (pill.style.display !== "none") {
+          const pT = Math.max(0, Math.min(1, (sec - 0.15) / 0.32));
+          const easeOut = 1 - Math.pow(1 - pT, 3);
+          const bounce = pT < 1 ? easeOut * 1.06 : 1.0;
+          pill.style.transform = `translateX(-50%) scale(${bounce.toFixed(3)})`;
+        }
+
+        const ledgerCard = document.getElementById("ledger-card");
+        if (ledgerCard.style.display !== "none") {
+          const rowEls = ledgerCard.querySelectorAll(".ledger-row");
+          rowEls.forEach((el, idx) => {
+            const revealAt = 0.2 + idx * 0.45;
+            const rT = Math.max(0, Math.min(1, (sec - revealAt) / 0.25));
+            el.style.opacity = rT.toFixed(3);
+            el.style.transform = `translateY(${((1 - rT) * 18).toFixed(1)}px)`;
+          });
+        }
+
+        const chars = currentScene.characters || [];
+        const fps = currentScene.fps || 24;
+        const frameIdx = Math.max(0, Math.floor(sec * fps));
+        const mouthFrames = currentScene.mouthFrames || [];
+        const mouthState = mouthFrames[frameIdx] || "closed";
+
+        chars.forEach((c, idx) => {
+          const pos = c.position || (chars.length === 1 ? "center" : "left");
+          const slotEl = slots[pos] || slots.center;
+
+          const enterT = Math.max(0, Math.min(1, sec / 0.38));
+          const ease = 1 - Math.pow(1 - enterT, 3);
+          let slideX = 0;
+          if (pos === "left") slideX = (1 - ease) * -120;
+          else if (pos === "right") slideX = (1 - ease) * 120;
+
+          const isSpeaker = !!c.isSpeaker;
+          const breath = Math.sin(sec * 2.6 + idx) * 3.0;
+          const activeZoom = isSpeaker ? 1.03 : 0.97;
+          slotEl.style.transform = `translate3d(${slideX.toFixed(1)}px, ${breath.toFixed(1)}px, 0) scale(${activeZoom})`;
+          slotEl.style.zIndex = isSpeaker ? "15" : "11";
+
+          const blinkPhase = (sec + idx * 1.1) % 3.4;
+          const isBlinking = blinkPhase > 3.24;
+          const headBob = isSpeaker && mouthState !== "closed" ? Math.sin(sec * 16) * 2.2 : 0;
+
+          window.MayaCartoonChars.setCharacterFrameState(slotEl, {
+            mouth: isSpeaker ? mouthState : "closed",
+            blink: isBlinking,
+            headBob
+          });
+        });
+
+        const totalPct = Math.max(0, Math.min(100, currentScene.overallProgressPct || progress * 100));
+        document.getElementById("scene-progress").style.width = `${totalPct.toFixed(1)}%`;
+      };
+    })();
+  </script>
+</body>
+</html>
