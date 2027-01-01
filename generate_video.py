@@ -2,6 +2,7 @@ import array
 import asyncio
 import base64
 import html
+import io
 import json
 import math
 import os
@@ -28,7 +29,7 @@ CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/3.0 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/3.1 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -67,6 +68,98 @@ CARTOON_KEYWORDS = (
     "কার্টুন", "cartoon", "২ডি", "2d", "এনিমেশন", "অ্যানিমেশন", "animation",
     "গল্প", "কাহিনী", "কাহিনি", "ডায়লগ", "ডায়লগ", "রূপকথা", "নাটিকা", "story"
 )
+
+_LIVE_RELEASE_ID: int | None = None
+
+
+def encode_live_thumbnail_b64(img_bytes_or_path: bytes | Path | None) -> str:
+    if not img_bytes_or_path:
+        return ""
+    try:
+        if isinstance(img_bytes_or_path, Path):
+            if not img_bytes_or_path.exists():
+                return ""
+            im = Image.open(img_bytes_or_path)
+        else:
+            im = Image.open(io.BytesIO(img_bytes_or_path))
+        with im:
+            rgb = im.convert("RGB")
+            rgb.thumbnail((270, 480), Image.Resampling.LANCZOS)
+            for q in (62, 46):
+                buf = io.BytesIO()
+                rgb.save(buf, "JPEG", quality=q, optimize=True)
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                if len(b64) <= 60000:
+                    return b64
+    except Exception:
+        pass
+    return ""
+
+
+def publish_live_preview(
+    pct: int,
+    stage: str,
+    label: str,
+    dialogue: str = "",
+    thumb_b64: str = ""
+) -> None:
+    global _LIVE_RELEASE_ID
+    gh_token = os.environ.get("GH_TOKEN", "").strip()
+    gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
+    if not gh_token or not gh_repo or not run_id:
+        return
+
+    payload = json.dumps({
+        "run_id": run_id,
+        "pct": max(0, min(100, int(pct))),
+        "stage": stage,
+        "label": label[:120],
+        "dialogue": dialogue[:220],
+        "thumb_b64": thumb_b64,
+        "ts": int(time.time())
+    }, ensure_ascii=False)
+
+    gh_headers = {
+        "Authorization": f"Bearer {gh_token}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+    }
+
+    try:
+        if _LIVE_RELEASE_ID is None:
+            r = requests.get(
+                f"https://api.github.com/repos/{gh_repo}/releases/tags/live-preview",
+                headers=gh_headers,
+                timeout=10
+            )
+            if r.ok:
+                _LIVE_RELEASE_ID = r.json().get("id")
+            elif r.status_code == 404:
+                cr = requests.post(
+                    f"https://api.github.com/repos/{gh_repo}/releases",
+                    headers=gh_headers,
+                    json={
+                        "tag_name": "live-preview",
+                        "name": "Maya Live Studio Preview",
+                        "body": payload,
+                        "prerelease": True
+                    },
+                    timeout=12
+                )
+                if cr.ok:
+                    _LIVE_RELEASE_ID = cr.json().get("id")
+                    return
+
+        if _LIVE_RELEASE_ID is not None:
+            requests.patch(
+                f"https://api.github.com/repos/{gh_repo}/releases/{_LIVE_RELEASE_ID}",
+                headers=gh_headers,
+                json={"body": payload},
+                timeout=10
+            )
+    except Exception as e:
+        print(f"Live preview update notice: {e}")
 
 
 def run_cmd(cmd: list[str]) -> str:
@@ -248,15 +341,13 @@ Return STRICT JSON ONLY:
 STRICT CARTOON RULES:
 1. Scene count: 8 to 14 scenes (up to 16 if user's custom script is long). Keep each 'dialogue' concise (10-22 words) so every scene is snappy and engaging!
 2. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
-   - Use "narrator" when the narrator/storyteller speaks (in that case set speaker_name to "" or "কথক", and set all characters' is_speaker to false OR put narrator).
-   - Use distinct character voices when characters talk!
 3. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). NEVER put 3 characters.
 4. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
 5. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
-6. Reuse the SAME 'bg_key' whenever multiple scenes happen in the same place (e.g. "pond_day", "home_inside", "market_stall") so the background stays consistent!
+6. Reuse the SAME 'bg_key' whenever multiple scenes happen in the same place so the background stays consistent!
 7. 'bg_prompt' MUST always be in English, explicitly specifying "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
-8. For calculation/list moments (like profit/loss or rules), you may set "mode": "ledger", provide "ledger_title" and 3-5 "ledger_rows": [{{"label": "খরচ", "value": "৳২,৯০,০০০", "total": false}}, {{"label": "লাভ", "value": "৳২,৭৪,০০০", "total": true}}].
-9. 'popup_style' can be "", "highlight" (red), or "money" (green). Leave 'popup_text' empty if not needed for that scene."""
+8. For calculation/list moments, you may set "mode": "ledger", provide "ledger_title" and 3-5 "ledger_rows": [{{"label": "খরচ", "value": "৳২,৯০,০০০", "total": false}}, {{"label": "লাভ", "value": "৳২,৭৪,০০০", "total": true}}].
+9. 'popup_style' can be "", "highlight" (red), or "money" (green). Leave 'popup_text' empty if not needed."""
 
     data = call_gemini_json(prompt, api_key)
     scenes = data.get("scenes", [])
@@ -317,7 +408,6 @@ def get_cartoon_bg_data_uri(
             print(f"Cartoon AI bg notice ({key}): {e}")
             time.sleep(1.5)
 
-    # ব্যর্থ হলে stage-এর নিজস্ব বিল্ট-ইন SVG ব্যাকগ্রাউন্ড ব্যবহৃত হবে
     bg_cache[key] = ""
     return ""
 
@@ -487,8 +577,11 @@ def render_cartoon_scene_clip(
     total_dur: float,
     fps: int,
     out_mp4: Path
-) -> None:
+) -> bytes | None:
     total_frames = max(12, int(round(total_dur * fps)))
+    preview_frame_idx = min(total_frames - 1, max(1, int(0.48 * fps)))
+    captured_preview: bytes | None = None
+
     page.evaluate("(data) => window.initScene(data)", scene_payload)
 
     cmd = [
@@ -520,6 +613,8 @@ def render_cartoon_scene_clip(
             sec = f_idx / fps
             page.evaluate(f"window.seekTime({sec:.4f})")
             jpg = page.screenshot(type="jpeg", quality=87)
+            if f_idx == preview_frame_idx:
+                captured_preview = jpg
             proc.stdin.write(jpg)
         proc.stdin.close()
     except Exception:
@@ -529,10 +624,12 @@ def render_cartoon_scene_clip(
     _, stderr_data = proc.communicate()
     if proc.returncode != 0:
         raise RuntimeError(f"FFmpeg cartoon pipe failed:\n{stderr_data.decode('utf-8', errors='ignore')}")
+    return captured_preview
 
 
 def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -> None:
     print("Running 2D Cartoon Animation Studio...")
+    publish_live_preview(18, "script", "✍️ গল্প ও কার্টুন ডায়লগ লেখা হচ্ছে...")
     script = generate_cartoon_script(raw_input, api_key, is_custom_script)
     scenes = script["scenes"]
     total_scenes = len(scenes)
@@ -544,6 +641,13 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
     for idx, sc in enumerate(scenes):
         dialogue = (sc.get("dialogue") or "").strip() or "..."
         speaker_voice = sc.get("speaker_voice") or "narrator"
+        prep_pct = 24 + int(((idx + 1) / total_scenes) * 24)
+        publish_live_preview(
+            prep_pct,
+            "assets",
+            f"🎨 দৃশ্য {idx + 1}/{total_scenes}-এর ব্যাকগ্রাউন্ড ও ভয়েস তৈরি হচ্ছে...",
+            dialogue=dialogue
+        )
         print(f"Preparing cartoon scene {idx + 1}/{total_scenes} ({speaker_voice})...")
 
         bg_uri = ""
@@ -595,7 +699,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             "mouthFrames": mouth_frames,
             "overallProgressPct": round(((idx + 1) / total_scenes) * 100.0, 1)
         }
-        prepared.append((payload, audio_mp3, total_dur))
+        prepared.append((payload, audio_mp3, total_dur, dialogue))
 
     clip_paths = []
     stage_html = CARTOON_STAGE_PATH.read_text(encoding="utf-8")
@@ -611,14 +715,24 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
         page = browser.new_page(viewport={"width": 1080, "height": 1920})
         page.set_content(full_stage_html, wait_until="load")
 
-        for idx, (payload, audio_mp3, total_dur) in enumerate(prepared):
+        for idx, (payload, audio_mp3, total_dur, dialogue) in enumerate(prepared):
             print(f"Rendering cartoon animation scene {idx + 1}/{total_scenes}...")
             clip_mp4 = WORK_DIR / f"c_clip_{idx}.mp4"
-            render_cartoon_scene_clip(page, payload, audio_mp3, total_dur, fps, clip_mp4)
+            preview_jpg = render_cartoon_scene_clip(page, payload, audio_mp3, total_dur, fps, clip_mp4)
             clip_paths.append(clip_mp4)
+
+            render_pct = 50 + int(((idx + 1) / total_scenes) * 42)
+            publish_live_preview(
+                render_pct,
+                "rendering",
+                f"🎬 কার্টুন দৃশ্য {idx + 1}/{total_scenes} জোড়া লেগেছে!",
+                dialogue=dialogue,
+                thumb_b64=encode_live_thumbnail_b64(preview_jpg)
+            )
 
         browser.close()
 
+    publish_live_preview(95, "stitching", "🧩 সব দৃশ্য একসাথে জোড়া লাগিয়ে ফাইনাল MP4 বানানো হচ্ছে...")
     concat_file = WORK_DIR / "concat.txt"
     concat_file.write_text(
         "\n".join(f"file '{p.resolve()}'" for p in clip_paths),
@@ -634,6 +748,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
         "-movflags", "+faststart",
         str(final_mp4)
     ])
+    publish_live_preview(100, "done", "✅ কার্টুন ভিডিও তৈরি সম্পন্ন! এখন ডাউনলোড হচ্ছে...")
     print(f"SUCCESS! 2D Cartoon video ready at: {final_mp4}")
 
 
@@ -1069,6 +1184,7 @@ def render_news_scene_clip(media_path: Path, is_video_clip: bool, idx: int,
 
 
 def run_news_pipeline(topic: str, media_mode: str, api_key: str) -> None:
+    publish_live_preview(20, "script", "✍️ স্ক্রিপ্ট ও তথ্য সাজানো হচ্ছে...")
     custom_clips = get_custom_uploaded_clips()
     script = generate_news_script(topic, api_key, media_mode)
     scenes = script["scenes"]
@@ -1085,7 +1201,16 @@ def run_news_pipeline(topic: str, media_mode: str, api_key: str) -> None:
         )
         is_video_clip = badge_type in ("custom_video", "stock_video")
         audio_path = WORK_DIR / f"audio_{idx}.mp3"
-        asyncio.run(build_cartoon_voice_async(sc.get("narration", ""), "narrator", api_key, idx, audio_path))
+        narration = sc.get("narration", "")
+        asyncio.run(build_cartoon_voice_async(narration, "narrator", api_key, idx, audio_path))
+        thumb = encode_live_thumbnail_b64(media_path if not is_video_clip else None)
+        publish_live_preview(
+            25 + int(((idx + 1) / len(scenes)) * 35),
+            "assets",
+            f"📷 দৃশ্য {idx + 1}/{len(scenes)} ({src_name}) প্রস্তুত হয়েছে",
+            dialogue=narration,
+            thumb_b64=thumb
+        )
         scene_assets.append((sc, media_path, is_video_clip, badge_type, src_name, audio_path))
 
     clip_paths = []
@@ -1101,8 +1226,15 @@ def run_news_pipeline(topic: str, media_mode: str, api_key: str) -> None:
             )
             render_news_scene_clip(media_path, is_video_clip, idx, overlay_png, audio_path, clip_mp4)
             clip_paths.append(clip_mp4)
+            publish_live_preview(
+                62 + int(((idx + 1) / len(scene_assets)) * 30),
+                "rendering",
+                f"🎬 দৃশ্য {idx + 1}/{len(scene_assets)} ভিডিওতে যুক্ত হয়েছে",
+                dialogue=sc.get("narration", "")
+            )
         browser.close()
 
+    publish_live_preview(95, "stitching", "🧩 ফাইনাল MP4 ভিডিও তৈরি হচ্ছে...")
     concat_file = WORK_DIR / "concat.txt"
     concat_file.write_text("\n".join(f"file '{p.resolve()}'" for p in clip_paths), encoding="utf-8")
     final_mp4 = OUTPUT_DIR / "maya_short_video.mp4"
@@ -1110,6 +1242,7 @@ def run_news_pipeline(topic: str, media_mode: str, api_key: str) -> None:
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
         "-c", "copy", "-movflags", "+faststart", str(final_mp4)
     ])
+    publish_live_preview(100, "done", "✅ ভিডিও তৈরি সম্পন্ন! এখন ডাউনলোড হচ্ছে...")
     print(f"SUCCESS! News/Info video ready at: {final_mp4}")
 
 
