@@ -29,7 +29,7 @@ CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/3.1 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/3.2 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -588,7 +588,7 @@ def render_cartoon_scene_clip(
         "ffmpeg", "-y",
         "-f", "image2pipe",
         "-vcodec", "mjpeg",
-        "-r", str(fps),
+        "-framerate", str(fps),
         "-i", "pipe:0",
         "-i", str(audio_mp3),
         "-filter_complex", "[1:a]apad=pad_dur=0.35,aresample=44100[aout]",
@@ -598,6 +598,7 @@ def render_cartoon_scene_clip(
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "21",
+        "-r", str(fps),
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
@@ -606,8 +607,14 @@ def render_cartoon_scene_clip(
         str(out_mp4)
     ]
 
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE
+    )
     assert proc.stdin is not None
+    assert proc.stderr is not None
     try:
         for f_idx in range(total_frames):
             sec = f_idx / fps
@@ -616,12 +623,16 @@ def render_cartoon_scene_clip(
             if f_idx == preview_frame_idx:
                 captured_preview = jpg
             proc.stdin.write(jpg)
+        proc.stdin.flush()
         proc.stdin.close()
-    except Exception:
+    except Exception as exc:
         proc.kill()
-        raise
+        err_out = proc.stderr.read().decode("utf-8", errors="ignore")
+        proc.wait()
+        raise RuntimeError(f"FFmpeg cartoon pipe write failed: {exc}\n{err_out}")
 
-    _, stderr_data = proc.communicate()
+    stderr_data = proc.stderr.read()
+    proc.wait()
     if proc.returncode != 0:
         raise RuntimeError(f"FFmpeg cartoon pipe failed:\n{stderr_data.decode('utf-8', errors='ignore')}")
     return captured_preview
