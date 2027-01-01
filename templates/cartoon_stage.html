@@ -44,6 +44,13 @@
       width: 100%;
       height: 100%;
     }
+    #weather-tint {
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      z-index: 4;
+    }
     #vignette {
       position: absolute;
       inset: 0;
@@ -55,14 +62,7 @@
         rgba(0, 0, 0, 0.58) 100%
       );
       pointer-events: none;
-    }
-    #storm-tint {
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.35);
-      display: none;
-      pointer-events: none;
-      z-index: 4;
+      z-index: 5;
     }
     #fx-back-layer {
       position: absolute;
@@ -88,7 +88,7 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
       display: none;
       z-index: 20;
-      max-width: 520px;
+      max-width: 500px;
     }
     #speaker-name {
       font-size: 32px;
@@ -318,7 +318,7 @@
       <img id="bg-img" alt="scene background" />
       <div id="bg-svg-wrap"></div>
     </div>
-    <div id="storm-tint"></div>
+    <div id="weather-tint"></div>
     <div id="vignette"></div>
 
     <div id="fx-back-layer"></div>
@@ -405,10 +405,14 @@
         if (t === "market" || t === "shop") {
           return `
             <svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
-              <rect width="1080" height="1920" fill="#92400e"/>
-              <rect x="0" y="0" width="1080" height="240" fill="#dc2626" stroke="#1f1712" stroke-width="6"/>
-              <rect x="0" y="1360" width="1080" height="560" fill="#78350f" stroke="#1f1712" stroke-width="6"/>
-              <rect x="190" y="340" width="700" height="130" rx="16" fill="#fef08a" stroke="#1f1712" stroke-width="6"/>
+              <rect width="1080" height="1920" fill="#78350f"/>
+              <rect x="0" y="0" width="1080" height="250" fill="#dc2626" stroke="#1f1712" stroke-width="6"/>
+              <rect x="180" y="0" width="180" height="250" fill="#fef2f2" stroke="#1f1712" stroke-width="5"/>
+              <rect x="540" y="0" width="180" height="250" fill="#fef2f2" stroke="#1f1712" stroke-width="5"/>
+              <rect x="900" y="0" width="180" height="250" fill="#fef2f2" stroke="#1f1712" stroke-width="5"/>
+              <rect x="0" y="1360" width="1080" height="560" fill="#451a03" stroke="#1f1712" stroke-width="6"/>
+              <rect x="310" y="340" width="460" height="110" rx="20" fill="#facc15" stroke="#1f1712" stroke-width="6"/>
+              <text x="540" y="414" text-anchor="middle" font-size="56" font-weight="900" fill="#1f1712">গ্রামীণ বাজার</text>
             </svg>`;
         }
         if (t === "office" || t === "city") {
@@ -440,27 +444,70 @@
           </svg>`;
       }
 
-      function renderFxFrame(effect, sec) {
+      function renderWeatherAndFx(weather, effect, sec) {
         const backLayer = document.getElementById("fx-back-layer");
         const frontLayer = document.getElementById("fx-front-layer");
-        const stormTint = document.getElementById("storm-tint");
+        const tint = document.getElementById("weather-tint");
+
+        const w = (weather || "none").toLowerCase();
         const fx = (effect || "none").toLowerCase();
 
-        stormTint.style.display = fx === "rain" ? "block" : "none";
-        if (fx === "none" || !fx) {
-          backLayer.innerHTML = "";
-          frontLayer.innerHTML = "";
-          return;
+        if (w === "rain" || fx === "rain") {
+          const flash = ((sec % 3.1) > 2.95) ? "rgba(255,255,255,0.28)" : "rgba(15, 23, 42, 0.34)";
+          tint.style.background = flash;
+          tint.style.display = "block";
+        } else if (w === "sunset") {
+          tint.style.background = "linear-gradient(180deg, rgba(249,115,22,0.28), rgba(220,38,38,0.12))";
+          tint.style.display = "block";
+        } else if (w === "night") {
+          tint.style.background = "rgba(15, 23, 42, 0.44)";
+          tint.style.display = "block";
+        } else if (w === "morning") {
+          tint.style.background = "linear-gradient(180deg, rgba(253,224,71,0.18), transparent 60%)";
+          tint.style.display = "block";
+        } else if (w === "fog") {
+          tint.style.background = "rgba(203, 213, 225, 0.28)";
+          tint.style.display = "block";
+        } else {
+          tint.style.display = "none";
+        }
+
+        let backSvg = "";
+        let frontSvg = "";
+
+        if (w === "morning" || w === "sunny" || fx === "birds") {
+          const c1 = ((sec * 34) % 1300) - 200;
+          const c2 = ((sec * 22 + 520) % 1300) - 200;
+          backSvg += `
+            <g opacity="0.65" fill="#ffffff">
+              <ellipse cx="${c1.toFixed(0)}" cy="280" rx="110" ry="38"/>
+              <ellipse cx="${(c1 + 55).toFixed(0)}" cy="260" rx="75" ry="34"/>
+              <ellipse cx="${c2.toFixed(0)}" cy="380" rx="95" ry="32"/>
+            </g>`;
+          if (w === "morning" || fx === "birds") {
+            for (let b = 0; b < 3; b++) {
+              const bx = ((sec * (110 + b * 25) + b * 280) % 1200) - 80;
+              const by = 220 + b * 48 + Math.sin(sec * 5 + b) * 14;
+              const wing = Math.sin(sec * 14 + b) * 8;
+              backSvg += `<path d="M${bx - 16},${by + wing} Q${bx - 6},${by - 10} ${bx},${by} Q${bx + 6},${by - 10} ${bx + 16},${by + wing}" fill="none" stroke="#1f1712" stroke-width="4" stroke-linecap="round"/>`;
+            }
+          }
+        }
+
+        if (w === "fog") {
+          for (let f = 0; f < 3; f++) {
+            const fxX = 200 + f * 300 + Math.sin(sec * 0.9 + f) * 110;
+            frontSvg += `<ellipse cx="${fxX.toFixed(0)}" cy="${1150 + f * 180}" rx="420" ry="85" fill="rgba(241,245,249,0.28)"/>`;
+          }
         }
 
         if (fx === "fish_jump") {
-          frontLayer.innerHTML = "";
           const fishDefs = [
             { x0: 150, speed: 1.1, phase: 0.0, col: "#f97316" },
             { x0: 470, speed: 0.9, phase: 0.8, col: "#cbd5e1" },
             { x0: 760, speed: 1.2, phase: 1.5, col: "#fbbf24" }
           ];
-          const fishSvg = fishDefs.map((f) => {
+          fishDefs.forEach((f) => {
             const p = ((sec * f.speed + f.phase) % 2.2) / 2.2;
             const arc = Math.sin(p * Math.PI);
             const x = f.x0 + p * 120;
@@ -468,84 +515,79 @@
             const rot = (0.5 - p) * 55;
             const rippleR = 25 + ((p * 80) % 70);
             const rippleOp = Math.max(0, 1 - p);
-            return `
+            backSvg += `
               <ellipse cx="${x.toFixed(1)}" cy="1110" rx="${rippleR.toFixed(1)}" ry="${(rippleR * 0.25).toFixed(1)}" fill="none" stroke="rgba(255,255,255,${rippleOp.toFixed(2)})" stroke-width="5"/>
               <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})">
                 <path d="M55,14 L78,0 L74,28 Z" fill="${f.col}" stroke="#1f1712" stroke-width="3.5"/>
                 <ellipse cx="30" cy="14" rx="30" ry="16" fill="${f.col}" stroke="#1f1712" stroke-width="3.5"/>
                 <circle cx="13" cy="11" r="4" fill="#1f1712"/>
               </g>`;
-          }).join("");
-          backLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${fishSvg}</svg>`;
-          return;
+          });
         }
 
-        backLayer.innerHTML = "";
-        if (fx === "rain") {
-          let drops = "";
+        if (w === "rain" || fx === "rain") {
           for (let i = 0; i < 34; i++) {
             const x = (i * 73 + Math.floor(sec * 220)) % 1080;
             const y = (i * 197 + Math.floor(sec * 1350)) % 1920;
-            drops += `<line x1="${x}" y1="${y}" x2="${x - 14}" y2="${y + 54}" stroke="rgba(186,230,253,0.68)" stroke-width="4" stroke-linecap="round"/>`;
+            frontSvg += `<line x1="${x}" y1="${y}" x2="${x - 14}" y2="${y + 54}" stroke="rgba(186,230,253,0.7)" stroke-width="4" stroke-linecap="round"/>`;
           }
-          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${drops}</svg>`;
-          return;
+        } else if (w === "snow") {
+          for (let i = 0; i < 28; i++) {
+            const x = (i * 89 + Math.sin(sec * 2 + i) * 40) % 1080;
+            const y = (i * 179 + Math.floor(sec * 260)) % 1920;
+            frontSvg += `<circle cx="${x.toFixed(0)}" cy="${y}" r="8" fill="rgba(255,255,255,0.85)"/>`;
+          }
         }
 
         if (fx === "money_rain") {
-          let notes = "";
           for (let i = 0; i < 14; i++) {
             const x = 60 + ((i * 149) % 940) + Math.sin(sec * 3 + i) * 32;
             const y = ((i * 211 + sec * (280 + (i % 4) * 55)) % 2050) - 80;
             const rot = Math.sin(sec * 4 + i) * 28;
-            notes += `
+            frontSvg += `
               <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)})">
                 <rect x="0" y="0" width="66" height="34" rx="5" fill="#22c55e" stroke="#1f1712" stroke-width="3"/>
                 <text x="33" y="24" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff">৳</text>
               </g>`;
           }
-          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${notes}</svg>`;
-          return;
-        }
-
-        if (fx === "confetti") {
+        } else if (fx === "confetti") {
           const colors = ["#facc15", "#22c55e", "#ef4444", "#38bdf8", "#ec4899"];
-          let bits = "";
           for (let i = 0; i < 28; i++) {
             const x = 40 + ((i * 131) % 1000) + Math.sin(sec * 4 + i) * 25;
             const y = ((i * 173 + sec * (360 + (i % 5) * 60)) % 2000) - 60;
             const rot = (sec * 180 + i * 40) % 360;
-            bits += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="22" height="12" rx="3" fill="${colors[i % colors.length]}" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+            frontSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="22" height="12" rx="3" fill="${colors[i % colors.length]}" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
           }
-          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${bits}</svg>`;
-          return;
-        }
-
-        if (fx === "hearts") {
-          let hearts = "";
+        } else if (fx === "hearts") {
           for (let i = 0; i < 10; i++) {
             const x = 90 + ((i * 193) % 900) + Math.sin(sec * 2.5 + i) * 24;
             const y = 1650 - ((i * 220 + sec * 210) % 1450);
             const op = Math.max(0.15, 0.85 - (1650 - y) / 1600);
-            hearts += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="44" opacity="${op.toFixed(2)}">❤️</text>`;
+            frontSvg += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="44" opacity="${op.toFixed(2)}">❤️</text>`;
           }
-          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${hearts}</svg>`;
-          return;
-        }
-
-        if (fx === "stars") {
-          let stars = "";
+        } else if (fx === "ghost_orbs") {
+          for (let i = 0; i < 12; i++) {
+            const x = 90 + ((i * 173) % 900) + Math.sin(sec * 2.2 + i) * 45;
+            const y = 600 + ((i * 137) % 900) + Math.cos(sec * 1.8 + i) * 35;
+            frontSvg += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="16" fill="rgba(103,232,249,0.45)"/>`;
+          }
+        } else if (fx === "leaves") {
+          for (let i = 0; i < 14; i++) {
+            const x = 50 + ((i * 157) % 980) + Math.sin(sec * 3 + i) * 40;
+            const y = ((i * 190 + sec * 220) % 1980) - 40;
+            frontSvg += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="16" ry="8" fill="#d97706" transform="rotate(${((sec * 90 + i * 30) % 360).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`;
+          }
+        } else if (w === "night" || fx === "stars") {
           for (let i = 0; i < 18; i++) {
             const x = 50 + ((i * 167) % 980);
             const y = 160 + ((i * 113) % 720);
             const r = 4 + Math.abs(Math.sin(sec * 3 + i)) * 7;
-            stars += `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fef08a" opacity="0.85"/>`;
+            backSvg += `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fef08a" opacity="0.85"/>`;
           }
-          frontLayer.innerHTML = `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${stars}</svg>`;
-          return;
         }
 
-        frontLayer.innerHTML = "";
+        backLayer.innerHTML = backSvg ? `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${backSvg}</svg>` : "";
+        frontLayer.innerHTML = frontSvg ? `<svg viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">${frontSvg}</svg>` : "";
       }
 
       window.initScene = function (scene) {
@@ -624,6 +666,7 @@
               emotion: c.emotion || "happy",
               pose: c.pose || "waving",
               prop: c.prop || "none",
+              customEmoji: c.customEmoji || "",
               shirtColor: c.shirtColor || "",
               flip: c.position === "right"
             });
@@ -639,7 +682,16 @@
               emotion: c.emotion || "neutral",
               pose: c.pose || "idle",
               prop: c.prop || "none",
+              customEmoji: c.customEmoji || "",
               shirtColor: c.shirtColor || "",
+              pantsColor: c.pantsColor || "",
+              skin: c.skin || "",
+              hairColor: c.hairColor || "",
+              hairStyle: c.hairStyle || "",
+              facialHair: c.facialHair || "",
+              headwear: c.headwear || "",
+              glasses: typeof c.glasses === "boolean" ? c.glasses : undefined,
+              scale: typeof c.scale === "number" ? c.scale : undefined,
               flip: pos === "right"
             });
           });
@@ -657,7 +709,7 @@
         const scale = 1.0 + progress * 0.055;
         bgLayer.style.transform = `scale(${scale.toFixed(4)})`;
 
-        renderFxFrame(currentScene.effect, sec);
+        renderWeatherAndFx(currentScene.weather, currentScene.effect, sec);
 
         const pill = document.getElementById("popup-pill");
         if (pill.style.display !== "none") {
