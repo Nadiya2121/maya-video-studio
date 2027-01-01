@@ -29,9 +29,10 @@ BG_LIBRARY_DIR = Path("bg_library")
 TEMPLATE_PATH = Path("templates/card_template.html")
 CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
+CARTOON_FX_PATH = Path("templates/cartoon_fx_pack.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/4.2 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/4.5 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -364,8 +365,13 @@ none, money, fish, phone, book, file, box, bag, mic, cup, tea_cup, food, trophy,
 Available Weather / Time Atmosphere:
 none, morning, sunny, sunset, night, rain, fog, winter_morning, snow
 
-Available Scene Effects:
-none, fish_jump, money_rain, confetti, rain, hearts, stars, birds, ghost_orbs, leaves, campfire, cold_wind
+Available Special 2D Scene Effects (you can also combine two with comma like "crowd_walk,rickshaw_pass" or "sunbeams,birds"):
+none, crowd_walk, rickshaw_pass, river_boat, wind_gust, sunbeams, lightning_storm, fight_action, fish_jump, money_rain, confetti, rain, hearts, stars, birds, ghost_orbs, leaves, campfire, cold_wind
+
+Available Camera Focus:
+none, left, right, center, shake
+- Use "left" or "right" when the speaker delivers a dramatic/angry/emotional close-up line!
+- Use "shake" during shock, thunder, or fight scenes.
 
 DYNAMIC COSTUME & APPEARANCE SYSTEM (Change outfits, accessories & look automatically per scene to fit weather, occasion, and character transformation!):
 - outfit: "" (preset default) OR any of: "sweater", "jacket", "shawl", "raincoat", "plaid_shirt", "vest_lungi", "shirt_lungi", "kurta_lungi", "punjabi", "suit", "formal_shirt", "tshirt", "tshirt_shorts", "shirt", "saree", "salwar", "frock", "torn_clothes", "royal_robe", "doctor_coat", "police_uniform", "school_uniform", "chef_coat", "ghost_sheet"
@@ -389,42 +395,41 @@ Return STRICT JSON ONLY:
   "scenes": [
     {{
       "mode": "dialogue",
-      "bg_key": "winter_village_morning",
-      "bg_type": "village_house",
-      "bg_prompt": "2D flat vector cartoon background illustration of a misty winter morning Bangladeshi village yard with date palm trees and tin-roof house, clean bold dark outlines, soft cool morning colors, NO people, NO characters, NO text",
-      "weather": "winter_morning",
-      "effect": "campfire",
-      "speaker_name": "দাদু",
-      "speaker_role": "গ্রামের মুরুব্বি",
-      "speaker_voice": "old_male",
-      "dialogue": "উফ, আজকে যে কী কনকনে শীত পড়েছে রে ভাই, একটু আগুন পোহাই!",
-      "popup_text": "তীব্র শীত",
-      "popup_style": "highlight",
+      "bg_key": "rural_market",
+      "bg_type": "market",
+      "bg_prompt": "2D flat vector cartoon background illustration of a lively Bangladeshi village market road with shops and trees, clean bold dark outlines, bright colors, NO people, NO characters, NO text",
+      "weather": "morning",
+      "effect": "crowd_walk,rickshaw_pass",
+      "camera_focus": "left",
+      "speaker_name": "রহিম",
+      "speaker_role": "দোকানদার",
+      "speaker_voice": "adult_male",
+      "dialogue": "আজ বাজারে অনেক ভিড়, নতুন মাল সব এসেছে!",
+      "popup_text": "ব্যস্ত বাজার",
+      "popup_style": "",
       "characters": [
         {{
-          "id": "grandpa",
+          "id": "shopkeeper",
           "position": "left",
-          "emotion": "neutral",
-          "pose": "holding",
+          "emotion": "happy",
+          "pose": "waving",
           "motion": "walk",
-          "prop": "tea_cup",
-          "outfit": "shawl",
-          "headwear": "beanie",
-          "accessories": ["muffler"],
-          "shirt_color": "#78350f",
+          "prop": "bag",
+          "outfit": "",
+          "headwear": "",
+          "accessories": [],
           "is_speaker": true
         }},
         {{
           "id": "boy",
           "position": "right",
-          "emotion": "happy",
+          "emotion": "neutral",
           "pose": "idle",
-          "motion": "shake",
-          "prop": "none",
-          "outfit": "sweater",
-          "headwear": "hood",
-          "accessories": ["muffler"],
-          "shirt_color": "#1d4ed8",
+          "motion": "walk",
+          "prop": "money",
+          "outfit": "",
+          "headwear": "",
+          "accessories": [],
           "is_speaker": false
         }}
       ],
@@ -436,18 +441,21 @@ Return STRICT JSON ONLY:
 
 STRICT CARTOON RULES:
 1. Scene count: 10 to 26 scenes (keep every 'dialogue' concise 10-22 words so pacing is crisp!).
-2. ALWAYS adapt 'outfit', 'headwear', 'accessories', 'weather', 'effect', and 'prop' automatically to match the story's season, weather, location, and plot changes!
-   - Winter / cold scenes: use "sweater", "jacket", "shawl", "beanie", "hood", ["muffler"], ["shawl_wrap"], "tea_cup", weather "winter_morning" or "fog", and "campfire" or "cold_wind" where fitting.
-   - Rainy scenes: use "raincoat" or "umbrella" prop, weather "rain".
-   - If the same character goes to an office/interview, wedding, hospital, or gets rich/poor later in the story, CHANGE their 'outfit' and 'accessories' dynamically in those scenes while keeping the same character 'id'!
+2. ALWAYS use rich 2D special effects & costumes matching every scene:
+   - Market / street scenes: "crowd_walk,rickshaw_pass"
+   - River / pond scenes: "river_boat" or "fish_jump"
+   - Morning scenes: weather "morning", effect "sunbeams,birds"
+   - Storm scenes: weather "rain", effect "lightning_storm,wind_gust"
+   - Fight / chase scenes: effect "fight_action", camera_focus "shake", motion "fight_lunge" or "run"
+   - Winter scenes: weather "winter_morning", "sweater"/"shawl"/"jacket", "beanie"/"hood", ["muffler"], "tea_cup", "campfire" or "cold_wind"
 3. 'mood' MUST be one of: "happy", "sad", "emotional", "suspense", "funny".
 4. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
 5. When the narrator speaks, set 'speaker_name' to "কথক" (NEVER write "ন্যারেটর").
 6. 'characters' array: 1 character ("center") or 2 characters ("left" and "right").
 7. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
 8. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
-9. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
-10. Use descriptive reusable English 'bg_key' names (e.g. "winter_village_morning", "village_pond_day", "rural_market", "night_forest", "royal_court", "bedroom_night") so backgrounds are saved and reused!
+9. 'motion' MUST be one of: "walk", "run", "bounce", "shake", "fight_lunge", "idle".
+10. Use descriptive reusable English 'bg_key' names so backgrounds are saved and reused in bg_library!
 11. 'bg_prompt' MUST always be in English: "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
 12. For profit/loss or rule lists, use "mode": "ledger", "ledger_title", and 3-5 "ledger_rows": [{{"label": "...", "value": "...", "total": false/true}}]."""
 
@@ -795,7 +803,7 @@ def normalize_speaker_label(name: str) -> str:
 
 
 def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -> None:
-    print("Running 2D Cartoon Animation Studio (40 Chars + Auto Outfit/Weather + Auto BG Library)...")
+    print("Running 2D Cartoon Animation Studio (40 Chars + FX Pack + Auto Outfit/BG)...")
     channel_name = (os.environ.get("CHANNEL_NAME") or "Maya Story BD").strip()
     is_part_1, part_num = detect_part_mode(raw_input)
 
@@ -810,6 +818,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
                 "bg_type": "city",
                 "weather": "night",
                 "effect": "stars",
+                "camera_focus": "center",
                 "speaker_name": channel_name,
                 "speaker_role": "পর্ব ১ সমাপ্ত",
                 "speaker_voice": "narrator",
@@ -824,7 +833,8 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
                 "mode": "outro",
                 "bg_type": "village_house",
                 "weather": "morning",
-                "effect": "confetti",
+                "effect": "confetti,sunbeams",
+                "camera_focus": "center",
                 "speaker_name": channel_name,
                 "speaker_role": "ধন্যবাদ",
                 "speaker_voice": "narrator",
@@ -932,6 +942,7 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             "bgType": sc.get("bg_type", "village_house"),
             "weather": sc.get("weather", "none"),
             "effect": sc.get("effect", "none"),
+            "cameraFocus": str(sc.get("camera_focus") or "none").strip().lower(),
             "speakerName": normalize_speaker_label(sc.get("speaker_name", "")),
             "speakerRole": sc.get("speaker_role", ""),
             "popupText": sc.get("popup_text", ""),
@@ -953,10 +964,14 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
     clip_paths = []
     stage_html = CARTOON_STAGE_PATH.read_text(encoding="utf-8")
     chars_js = CARTOON_CHARS_PATH.read_text(encoding="utf-8")
-    full_stage_html = stage_html.replace(
-        '<script src="cartoon_characters.js"></script>', ""
-    ).replace(
-        "<!-- INLINE_CHARACTERS_JS -->", f"<script>\n{chars_js}\n</script>"
+    fx_js = CARTOON_FX_PATH.read_text(encoding="utf-8") if CARTOON_FX_PATH.exists() else ""
+
+    full_stage_html = (
+        stage_html
+        .replace('<script src="cartoon_characters.js"></script>', "")
+        .replace("<!-- INLINE_CHARACTERS_JS -->", f"<script>\n{chars_js}\n</script>")
+        .replace('<script src="cartoon_fx_pack.js"></script>', "")
+        .replace("<!-- INLINE_FX_JS -->", f"<script>\n{fx_js}\n</script>" if fx_js else "")
     )
 
     with sync_playwright() as p:
