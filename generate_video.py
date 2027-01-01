@@ -31,7 +31,7 @@ CARTOON_STAGE_PATH = Path("templates/cartoon_stage.html")
 CARTOON_CHARS_PATH = Path("templates/cartoon_characters.js")
 
 HEADERS = {
-    "User-Agent": "MayaVideoStudio/4.0 (https://github.com; educational-bot)"
+    "User-Agent": "MayaVideoStudio/4.2 (https://github.com; educational-bot)"
 }
 
 WEB_HEADERS = {
@@ -345,7 +345,7 @@ USER SCRIPT:
             part_hint = "This is PART 1 (পর্ব ১) — build up the story deeply and end at an exciting cliffhanger!"
         elif part_num == 2:
             part_hint = "This is PART 2 (পর্ব ২) — continue and give a satisfying climax and moral ending!"
-        task_instruction = f"""Create a gripping, emotional, funny, horror, fairy-tale or moral 2D animated Bengali story script (about 75-180 seconds, 10 to 22 scenes depending on story depth) about:
+        task_instruction = f"""Create a gripping, emotional, funny, horror, winter-village, fairy-tale or moral 2D animated Bengali story script (about 75-180 seconds, 10 to 22 scenes depending on story depth) about:
 TOPIC: {raw_input}
 {part_hint}"""
 
@@ -359,21 +359,25 @@ Available Fallback Background Keys:
 village_house, pond, pond_night, indoor_room, market, office, city
 
 Available Hand Props:
-none, money, fish, phone, book, file, box, bag, mic, cup, food, trophy, sword, lantern, umbrella, key, flower, letter
+none, money, fish, phone, book, file, box, bag, mic, cup, tea_cup, food, trophy, sword, stick, lantern, umbrella, key, flower, letter
 
 Available Weather / Time Atmosphere:
-none, morning, sunny, sunset, night, rain, fog, snow
+none, morning, sunny, sunset, night, rain, fog, winter_morning, snow
 
 Available Scene Effects:
-none, fish_jump, money_rain, confetti, rain, hearts, stars, birds, ghost_orbs, leaves
+none, fish_jump, money_rain, confetti, rain, hearts, stars, birds, ghost_orbs, leaves, campfire, cold_wind
 
-Character Dynamic Customization (optional — omit or leave "" to use preset defaults, OR customize uniquely to fit the story!):
+DYNAMIC COSTUME & APPEARANCE SYSTEM (Change outfits, accessories & look automatically per scene to fit weather, occasion, and character transformation!):
+- outfit: "" (preset default) OR any of: "sweater", "jacket", "shawl", "raincoat", "plaid_shirt", "vest_lungi", "shirt_lungi", "kurta_lungi", "punjabi", "suit", "formal_shirt", "tshirt", "tshirt_shorts", "shirt", "saree", "salwar", "frock", "torn_clothes", "royal_robe", "doctor_coat", "police_uniform", "school_uniform", "chef_coat", "ghost_sheet"
+- bottom_type: "" (auto) OR "pants", "lungi", "skirt_saree", "shorts"
+- accessories: [] (omit if default) OR array like ["muffler"], ["shawl_wrap"], ["gamcha"], ["tie"], ["necklace"], ["id_card"], ["badge"], ["stethoscope"]
+- headwear: "", "none", "beanie", "hood", "tupi", "cap", "gamcha_head", "gamcha_cap", "helmet", "police_cap", "chef_hat", "crown", "turban", "thief_mask", "hijab"
 - facial_hair: "", "none", "mustache_grey", "mustache_dark", "light_beard", "goatee", "full_beard_grey", "full_beard_dark"
 - hair_style: "", "parted", "bald_sides", "spiky", "curly", "messy", "ghomta", "long_braid", "ponytail", "bun", "twin_tails", "shoulder_bob", "neat", "swept"
-- headwear: "", "none", "police_cap", "chef_hat", "tupi", "gamcha_head", "gamcha_cap", "cap", "helmet", "crown", "turban", "thief_mask", "hijab"
+- shirt_color / pants_color: hex color like "#1d4ed8" (optional)
 - glasses: true or false (omit if default)
 - scale: number 0.78 to 1.08 (omit if default)
-- custom_emoji: single creative emoji if the character holds something unique not in Hand Props (e.g. "🥭", "💍", "🔪", "🕯️", "🎸", "💉", "⚽"), else ""
+- custom_emoji: single creative emoji if holding something unique not in Hand Props (e.g. "🥭", "💍", "🔪", "🕯️", "🎸", "💉", "⚽", "🔥"), else ""
 
 Return STRICT JSON ONLY:
 {{
@@ -385,43 +389,43 @@ Return STRICT JSON ONLY:
   "scenes": [
     {{
       "mode": "dialogue",
-      "bg_key": "village_pond_day",
-      "bg_type": "pond",
-      "bg_prompt": "2D flat vector cartoon background illustration of a sunny Bangladeshi village pond with green trees and coconut tree, clean bold dark outlines, bright colors, NO people, NO characters, NO text",
-      "weather": "morning",
-      "effect": "fish_jump",
-      "speaker_name": "বাবা",
-      "speaker_role": "সজীবের বাবা",
+      "bg_key": "winter_village_morning",
+      "bg_type": "village_house",
+      "bg_prompt": "2D flat vector cartoon background illustration of a misty winter morning Bangladeshi village yard with date palm trees and tin-roof house, clean bold dark outlines, soft cool morning colors, NO people, NO characters, NO text",
+      "weather": "winter_morning",
+      "effect": "campfire",
+      "speaker_name": "দাদু",
+      "speaker_role": "গ্রামের মুরুব্বি",
       "speaker_voice": "old_male",
-      "dialogue": "স্বাভাবিক কথ্য বাংলায় ডায়লগ বা বর্ণনা। সংখ্যাগুলো কথায় লিখুন যাতে ভয়েস সুন্দর হয়।",
-      "popup_text": "পচা পুকুর",
+      "dialogue": "উফ, আজকে যে কী কনকনে শীত পড়েছে রে ভাই, একটু আগুন পোহাই!",
+      "popup_text": "তীব্র শীত",
       "popup_style": "highlight",
       "characters": [
         {{
-          "id": "boy",
+          "id": "grandpa",
           "position": "left",
-          "emotion": "sad",
-          "pose": "idle",
+          "emotion": "neutral",
+          "pose": "holding",
           "motion": "walk",
-          "prop": "none",
-          "custom_emoji": "",
-          "shirt_color": "",
-          "facial_hair": "",
-          "headwear": "",
-          "is_speaker": false
+          "prop": "tea_cup",
+          "outfit": "shawl",
+          "headwear": "beanie",
+          "accessories": ["muffler"],
+          "shirt_color": "#78350f",
+          "is_speaker": true
         }},
         {{
-          "id": "father",
+          "id": "boy",
           "position": "right",
-          "emotion": "angry",
-          "pose": "pointing",
+          "emotion": "happy",
+          "pose": "idle",
           "motion": "shake",
           "prop": "none",
-          "custom_emoji": "",
-          "shirt_color": "",
-          "facial_hair": "mustache_grey",
-          "glasses": true,
-          "is_speaker": true
+          "outfit": "sweater",
+          "headwear": "hood",
+          "accessories": ["muffler"],
+          "shirt_color": "#1d4ed8",
+          "is_speaker": false
         }}
       ],
       "ledger_title": "",
@@ -432,16 +436,20 @@ Return STRICT JSON ONLY:
 
 STRICT CARTOON RULES:
 1. Scene count: 10 to 26 scenes (keep every 'dialogue' concise 10-22 words so pacing is crisp!).
-2. 'mood' MUST be one of: "happy", "sad", "emotional", "suspense", "funny".
-3. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
-4. When the narrator speaks, set 'speaker_name' to "কথক" (NEVER write "ন্যারেটর").
-5. 'characters' array: 1 character ("center") or 2 characters ("left" and "right"). Keep each character's 'id' and customized look (shirt_color, facial_hair, glasses, headwear) consistent across ALL scenes!
-6. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
-7. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
-8. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
-9. Use descriptive reusable English 'bg_key' names (e.g. "village_pond_day", "rural_market", "night_forest", "royal_court", "bedroom_night", "village_road") so backgrounds can be saved and reused!
-10. 'bg_prompt' MUST always be in English: "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
-11. For profit/loss or rule lists, use "mode": "ledger", "ledger_title", and 3-5 "ledger_rows": [{{"label": "...", "value": "...", "total": false/true}}]."""
+2. ALWAYS adapt 'outfit', 'headwear', 'accessories', 'weather', 'effect', and 'prop' automatically to match the story's season, weather, location, and plot changes!
+   - Winter / cold scenes: use "sweater", "jacket", "shawl", "beanie", "hood", ["muffler"], ["shawl_wrap"], "tea_cup", weather "winter_morning" or "fog", and "campfire" or "cold_wind" where fitting.
+   - Rainy scenes: use "raincoat" or "umbrella" prop, weather "rain".
+   - If the same character goes to an office/interview, wedding, hospital, or gets rich/poor later in the story, CHANGE their 'outfit' and 'accessories' dynamically in those scenes while keeping the same character 'id'!
+3. 'mood' MUST be one of: "happy", "sad", "emotional", "suspense", "funny".
+4. 'speaker_voice' MUST be one of: "narrator", "young_male", "adult_male", "old_male", "female", "young_female", "old_female", "child".
+5. When the narrator speaks, set 'speaker_name' to "কথক" (NEVER write "ন্যারেটর").
+6. 'characters' array: 1 character ("center") or 2 characters ("left" and "right").
+7. 'emotion' MUST be one of: "neutral", "happy", "sad", "angry", "crying", "surprised", "thinking".
+8. 'pose' MUST be one of: "idle", "pointing", "waving", "holding", "thinking", "crying_wipe".
+9. 'motion' MUST be one of: "walk", "bounce", "shake", "idle".
+10. Use descriptive reusable English 'bg_key' names (e.g. "winter_village_morning", "village_pond_day", "rural_market", "night_forest", "royal_court", "bedroom_night") so backgrounds are saved and reused!
+11. 'bg_prompt' MUST always be in English: "2D flat vector cartoon background scenery, bold dark outlines, NO people, NO characters, NO text".
+12. For profit/loss or rule lists, use "mode": "ledger", "ledger_title", and 3-5 "ledger_rows": [{{"label": "...", "value": "...", "total": false/true}}]."""
 
     data = call_gemini_json(prompt, api_key)
     scenes = data.get("scenes", [])
@@ -511,7 +519,6 @@ def get_cartoon_bg_data_uri(
     if safe_key in bg_cache:
         return bg_cache[safe_key]
 
-    # ১. আগে রিপোর bg_library/ ফোল্ডারে সেভ করা আছে কি না চেক করা
     local_lib_file = BG_LIBRARY_DIR / f"{safe_key}.jpg"
     if local_lib_file.exists() and local_lib_file.stat().st_size > 10000:
         b64 = base64.b64encode(local_lib_file.read_bytes()).decode("ascii")
@@ -520,7 +527,6 @@ def get_cartoon_bg_data_uri(
         print(f"Loaded instant background from bg_library/{safe_key}.jpg")
         return uri
 
-    # ২. না থাকলে নতুন AI 2D ব্যাকগ্রাউন্ড বানানো এবং bg_library/-এ অটো সেভ করা
     prompt = (
         f"{bg_prompt}, 2D flat vector cartoon background art, clean bold outlines, "
         "empty scenery, no people, no characters, no text, no watermark"
@@ -789,7 +795,7 @@ def normalize_speaker_label(name: str) -> str:
 
 
 def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -> None:
-    print("Running 2D Cartoon Animation Studio (40 Chars + Auto BG Library + Weather)...")
+    print("Running 2D Cartoon Animation Studio (40 Chars + Auto Outfit/Weather + Auto BG Library)...")
     channel_name = (os.environ.get("CHANNEL_NAME") or "Maya Story BD").strip()
     is_part_1, part_num = detect_part_mode(raw_input)
 
@@ -889,6 +895,13 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
             raw_glasses = c.get("glasses")
             clean_glasses = raw_glasses if isinstance(raw_glasses, bool) else None
 
+            raw_acc = c.get("accessories")
+            clean_acc = None
+            if isinstance(raw_acc, list):
+                cleaned_list = [str(a).strip() for a in raw_acc if str(a).strip()]
+                if cleaned_list:
+                    clean_acc = cleaned_list
+
             norm_chars.append({
                 "id": cid,
                 "position": pos,
@@ -897,6 +910,9 @@ def run_cartoon_pipeline(raw_input: str, api_key: str, is_custom_script: bool) -
                 "motion": c.get("motion", "walk"),
                 "prop": c.get("prop", "none"),
                 "customEmoji": str(c.get("custom_emoji") or "").strip()[:4],
+                "outfit": str(c.get("outfit") or "").strip(),
+                "bottomType": str(c.get("bottom_type") or "").strip(),
+                "accessories": clean_acc,
                 "shirtColor": str(c.get("shirt_color") or "").strip(),
                 "pantsColor": str(c.get("pants_color") or "").strip(),
                 "skin": str(c.get("skin") or "").strip(),
