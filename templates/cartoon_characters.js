@@ -716,7 +716,15 @@
             <rect x="7" y="14" width="8" height="26" rx="3" fill="#1f2937" stroke="#1f1712" stroke-width="2.5"/>
             <circle cx="11" cy="10" r="10" fill="#64748b" stroke="#1f1712" stroke-width="3"/>
           </g>`;
+      case "tea_cup":
       case "cup":
+        return `
+          <g transform="translate(-8,-24)">
+            <path d="M8,-6 Q4,-14 9,-20 M16,-6 Q12,-14 17,-20" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M22,6 C29,6 29,18 22,18" fill="none" stroke="#1f1712" stroke-width="3"/>
+            <rect x="2" y="0" width="22" height="22" rx="4" fill="#fef3c7" stroke="#1f1712" stroke-width="3"/>
+            <ellipse cx="13" cy="2" rx="9" ry="3" fill="#92400e"/>
+          </g>`;
       case "food":
         return `
           <g transform="translate(-10,-24)">
@@ -735,6 +743,11 @@
             <rect x="6" y="42" width="12" height="6" fill="#facc15" stroke="#1f1712" stroke-width="2"/>
             <rect x="9" y="48" width="6" height="14" fill="#78350f" stroke="#1f1712" stroke-width="2"/>
             <polygon points="12,0 16,42 8,42" fill="#e2e8f0" stroke="#1f1712" stroke-width="2.5"/>
+          </g>`;
+      case "stick":
+        return `
+          <g transform="translate(2,-42)">
+            <rect x="0" y="0" width="7" height="72" rx="3" fill="#78350f" stroke="#1f1712" stroke-width="2.5"/>
           </g>`;
       case "lantern":
         return `
@@ -894,6 +907,16 @@
       hat = `
         <path d="M78,74 C78,36 182,36 182,74 Z" fill="#facc15" stroke="#1f1712" stroke-width="3"/>
         <rect x="74" y="70" width="112" height="8" rx="4" fill="#eab308" stroke="#1f1712" stroke-width="2.5"/>`;
+    } else if (p.headwear === "beanie") {
+      hat = `
+        <circle cx="130" cy="30" r="10" fill="#fef08a" stroke="#1f1712" stroke-width="2.5"/>
+        <path d="M78,78 C80,34 180,34 182,78 Z" fill="#dc2626" stroke="#1f1712" stroke-width="3"/>
+        <rect x="75" y="70" width="110" height="14" rx="6" fill="#b91c1c" stroke="#1f1712" stroke-width="3"/>
+        <path d="M96,70 L96,84 M118,70 L118,84 M142,70 L142,84 M164,70 L164,84" stroke="#fca5a5" stroke-width="2"/>`;
+    } else if (p.headwear === "hood") {
+      hat = `
+        <path d="M72,118 C64,34 196,34 188,118 L182,158 L78,158 Z" fill="none" stroke="${p.shirtColor}" stroke-width="14"/>
+        <path d="M72,118 C64,34 196,34 188,118" fill="none" stroke="#1f1712" stroke-width="3.5"/>`;
     } else if (p.headwear === "crown") {
       hat = `
         <polygon points="88,64 88,30 110,48 130,22 150,48 172,30 172,64" fill="#facc15" stroke="#1f1712" stroke-width="3"/>
@@ -947,18 +970,20 @@
     return extras;
   }
 
-  function renderTorsoAndLegs(p) {
+  function renderTorsoAndLegs(p, bottomType) {
     const darkShirt = adjustColor(p.shirtColor, -24);
+    const lightShirt = adjustColor(p.shirtColor, 34);
     let legs = "";
-    if (p.outfit.includes("lungi")) {
+
+    if (bottomType === "lungi") {
       legs = `
         <rect x="94" y="275" width="72" height="115" rx="4" fill="${p.pantsColor}" stroke="#1f1712" stroke-width="3.5"/>
         <path d="M112,275 L112,390 M130,275 L130,390 M148,275 L148,390 M94,305 L166,305 M94,335 L166,335 M94,365 L166,365" stroke="rgba(255,255,255,0.25)" stroke-width="2.5"/>`;
-    } else if (p.outfit === "saree" || p.outfit === "frock" || p.outfit === "royal_robe" || p.outfit === "ghost_sheet") {
+    } else if (bottomType === "skirt_saree") {
       legs = `
         <path d="M94,265 L166,265 L178,392 L82,392 Z" fill="${p.pantsColor}" stroke="#1f1712" stroke-width="3.5"/>
         <rect x="83" y="376" width="94" height="16" fill="${p.shirtAccent}" stroke="#1f1712" stroke-width="2.5"/>`;
-    } else if (p.outfit === "tshirt_shorts") {
+    } else if (bottomType === "shorts") {
       legs = `
         <rect x="96" y="275" width="30" height="45" fill="${p.pantsColor}" stroke="#1f1712" stroke-width="3.5"/>
         <rect x="134" y="275" width="30" height="45" fill="${p.pantsColor}" stroke="#1f1712" stroke-width="3.5"/>
@@ -981,6 +1006,32 @@
       torso += `
         <path d="M108,174 L108,276 M130,174 L130,276 M152,174 L152,276 M90,204 L170,204 M90,236 L170,236" stroke="${p.shirtAccent}" stroke-width="2.5" opacity="0.55"/>
         <line x1="130" y1="178" x2="130" y2="276" stroke="#1f1712" stroke-width="2.5"/>`;
+    } else if (p.outfit === "sweater") {
+      torso += `
+        <rect x="108" y="172" width="44" height="12" rx="4" fill="${darkShirt}" stroke="#1f1712" stroke-width="2.5"/>
+        <path d="M90,210 L170,210 M90,236 L170,236" stroke="${lightShirt}" stroke-width="5" opacity="0.7"/>
+        <path d="M98,210 L114,195 L130,210 L146,195 L162,210" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.65"/>
+        <rect x="88" y="264" width="84" height="14" rx="4" fill="${darkShirt}" stroke="#1f1712" stroke-width="2.5"/>`;
+    } else if (p.outfit === "jacket") {
+      torso += `
+        <path d="M104,172 L130,194 L156,172" fill="${darkShirt}" stroke="#1f1712" stroke-width="3"/>
+        <line x1="130" y1="194" x2="130" y2="278" stroke="#e2e8f0" stroke-width="3.5"/>
+        <rect x="96" y="232" width="22" height="22" rx="3" fill="${darkShirt}" stroke="#1f1712" stroke-width="2"/>
+        <rect x="142" y="232" width="22" height="22" rx="3" fill="${darkShirt}" stroke="#1f1712" stroke-width="2"/>`;
+    } else if (p.outfit === "shawl") {
+      const shawlCol = p.shirtAccent && p.shirtAccent !== p.shirtColor ? p.shirtAccent : "#78350f";
+      const shawlBorder = adjustColor(shawlCol, 55);
+      torso += `
+        <path d="M84,174 Q130,192 176,174 L182,278 L78,278 Z" fill="${shawlCol}" stroke="#1f1712" stroke-width="3.5"/>
+        <path d="M86,184 Q130,235 174,184" fill="none" stroke="${shawlBorder}" stroke-width="4" opacity="0.7"/>
+        <rect x="80" y="262" width="100" height="14" rx="3" fill="${shawlBorder}" stroke="#1f1712" stroke-width="2.5"/>`;
+    } else if (p.outfit === "raincoat") {
+      torso = `
+        <path d="M86,172 L174,172 L182,310 L78,310 Z" fill="#eab308" stroke="#1f1712" stroke-width="3.5"/>
+        <line x1="130" y1="172" x2="130" y2="310" stroke="#1f1712" stroke-width="3"/>
+        <circle cx="122" cy="200" r="3" fill="#1f1712"/>
+        <circle cx="122" cy="230" r="3" fill="#1f1712"/>
+        <circle cx="122" cy="260" r="3" fill="#1f1712"/>`;
     } else if (p.outfit === "vest_lungi") {
       torso = `
         <rect x="88" y="172" width="84" height="106" rx="18" fill="${p.shirtColor}" stroke="#1f1712" stroke-width="3.5"/>
@@ -1001,6 +1052,17 @@
       torso += `<path d="M112,172 L130,192 L148,172" fill="none" stroke="${darkShirt}" stroke-width="3"/>`;
     }
 
+    if (p.accessories.includes("shawl_wrap")) {
+      torso += `
+        <path d="M84,174 Q130,224 176,174 L178,248 L82,248 Z" fill="#7c2d12" stroke="#1f1712" stroke-width="3" opacity="0.94"/>
+        <path d="M84,234 L176,234" stroke="#facc15" stroke-width="4"/>`;
+    }
+    if (p.accessories.includes("muffler")) {
+      torso += `
+        <rect x="136" y="172" width="18" height="64" rx="4" fill="#dc2626" stroke="#1f1712" stroke-width="2.8"/>
+        <rect x="102" y="164" width="56" height="20" rx="8" fill="#ef4444" stroke="#1f1712" stroke-width="3"/>
+        <path d="M136,196 L154,196 M136,214 L154,214" stroke="#fef08a" stroke-width="3"/>`;
+    }
     if (p.accessories.includes("gamcha")) {
       torso += `
         <rect x="148" y="168" width="22" height="72" rx="4" fill="#dc2626" stroke="#1f1712" stroke-width="2.5"/>
@@ -1020,6 +1082,9 @@
     if (p.accessories.includes("badge")) {
       torso += `<polygon points="150,196 154,204 162,204 156,209 158,217 150,212 142,217 144,209 138,204 146,204" fill="#fbbf24" stroke="#1f1712" stroke-width="1.5"/>`;
     }
+    if (p.accessories.includes("tie")) {
+      torso += `<polygon points="126,184 134,184 137,225 130,234 123,225" fill="#dc2626" stroke="#1f1712" stroke-width="2"/>`;
+    }
 
     return legs + shoes + torso;
   }
@@ -1028,7 +1093,10 @@
     const isLeft = side === "left";
     const pivotX = isLeft ? 88 : 172;
     const pivotY = 186;
-    const sleeveColor = p.outfit === "vest_lungi" ? p.skin : p.shirtColor;
+    let sleeveColor = p.shirtColor;
+    if (p.outfit === "vest_lungi") sleeveColor = p.skin;
+    else if (p.outfit === "raincoat") sleeveColor = "#eab308";
+    else if (p.outfit === "shawl" && p.shirtAccent) sleeveColor = p.shirtAccent;
 
     let angle = isLeft ? 10 : -10;
     if (pose === "pointing" && !isLeft) angle = -78;
@@ -1053,10 +1121,28 @@
       </g>`;
   }
 
+  function resolveBottomType(origOutfit, newOutfit, explicitBottom) {
+    if (explicitBottom) return explicitBottom;
+    if (newOutfit.includes("lungi")) return "lungi";
+    if (newOutfit === "saree" || newOutfit === "frock" || newOutfit === "royal_robe" || newOutfit === "ghost_sheet") {
+      return "skirt_saree";
+    }
+    if (newOutfit === "tshirt_shorts") return "shorts";
+    if (newOutfit === "sweater" || newOutfit === "jacket" || newOutfit === "shawl" || newOutfit === "raincoat") {
+      if (origOutfit.includes("lungi")) return "lungi";
+      if (origOutfit === "saree" || origOutfit === "frock" || origOutfit === "royal_robe") return "skirt_saree";
+      if (origOutfit === "tshirt_shorts") return "shorts";
+    }
+    return "pants";
+  }
+
   function renderCharacterSVG(charId, options) {
     const opts = options || {};
-    const preset = Object.assign({}, CHARACTER_PRESETS[charId] || CHARACTER_PRESETS.boy);
+    const basePreset = CHARACTER_PRESETS[charId] || CHARACTER_PRESETS.boy;
+    const preset = Object.assign({}, basePreset);
+    const origOutfit = basePreset.outfit;
 
+    if (opts.outfit) preset.outfit = opts.outfit;
     if (opts.shirtColor) preset.shirtColor = opts.shirtColor;
     if (opts.pantsColor) preset.pantsColor = opts.pantsColor;
     if (opts.skin) preset.skin = opts.skin;
@@ -1066,6 +1152,14 @@
     if (opts.headwear) preset.headwear = opts.headwear;
     if (typeof opts.glasses === "boolean") preset.glasses = opts.glasses;
 
+    if (Array.isArray(opts.accessories) && opts.accessories.length > 0) {
+      const faceKeep = (basePreset.accessories || []).filter((a) =>
+        a === "bindi" || a === "nose_pin" || a === "earrings"
+      );
+      preset.accessories = Array.from(new Set(faceKeep.concat(opts.accessories)));
+    }
+
+    const bottomType = resolveBottomType(origOutfit, preset.outfit, opts.bottomType);
     const charScale = typeof opts.scale === "number" && opts.scale > 0 ? opts.scale : (preset.scale || 1.0);
     const emotion = opts.emotion || "neutral";
     const pose = opts.pose || "idle";
@@ -1088,7 +1182,7 @@
           <ellipse cx="130" cy="402" rx="54" ry="11" fill="rgba(0,0,0,0.28)"/>
           ${renderHairBack(preset)}
           ${renderArm("left", preset, pose, "none", "")}
-          ${renderTorsoAndLegs(preset)}
+          ${renderTorsoAndLegs(preset, bottomType)}
           <rect x="118" y="148" width="24" height="28" rx="8" fill="${adjustColor(preset.skin, -14)}" stroke="#1f1712" stroke-width="3"/>
           <g class="maya-head">
             <circle cx="80" cy="108" r="10" fill="${preset.skin}" stroke="#1f1712" stroke-width="3"/>
